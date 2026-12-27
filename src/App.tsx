@@ -1,28 +1,38 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { playCardSelect } from './audio/sound';
 import { GameScreen } from './components/GameScreen';
+import { HistoryModal } from './components/HistoryModal';
 import { Home } from './components/Home';
+import { ReplayView } from './components/ReplayView';
 import { RulesModal } from './components/RulesModal';
 import { SettingsModal } from './components/SettingsModal';
 import { SkinModal } from './components/SkinModal';
 import type { GameMode } from './hooks/useGame';
 import { allSkins, resolveSkinView } from './skins/registry';
 import { useLoadout } from './skins/useLoadout';
+import {
+  clearMatchHistory,
+  deleteMatchRecord,
+  hydrateFrames,
+  loadMatchHistory,
+  type MatchRecord,
+} from './storage/history';
 import { usePrefs } from './storage/prefs';
 import { loadStats } from './storage/stats';
 
-type ModalKind = 'rules' | 'skins' | 'settings' | null;
+type ModalKind = 'rules' | 'skins' | 'settings' | 'history' | null;
 
 export function App() {
   const [mode, setMode] = useState<GameMode | null>(null);
+  const [replayRecord, setReplayRecord] = useState<MatchRecord | null>(null);
   const [modal, setModal] = useState<ModalKind>(null);
   const [stats, setStats] = useState(() => loadStats());
+  const [historyList, setHistoryList] = useState<MatchRecord[]>(() => loadMatchHistory());
   const { prefs, updatePrefs } = usePrefs();
   const { loadout, owned, equip, refresh } = useLoadout();
 
   const skin = useMemo(() => resolveSkinView(loadout, [loadout, loadout]), [loadout]);
 
-  // 브라우저 theme-color 메타 태그를 현재 스킨 바탕색과 동기화
   useEffect(() => {
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta && skin.vars['--bg-0']) {
@@ -32,6 +42,7 @@ export function App() {
 
   const handleStatsUpdated = useCallback(() => {
     setStats(loadStats());
+    setHistoryList(loadMatchHistory());
     refresh();
   }, [refresh]);
 
@@ -52,18 +63,41 @@ export function App() {
     [owned],
   );
 
+  const replayFrames = useMemo(
+    () => (replayRecord ? hydrateFrames(replayRecord) : null),
+    [replayRecord],
+  );
+
   return (
     <div className="app-shell" data-theme={skin.theme} style={skin.vars as CSSProperties}>
-      {!mode ? (
+      {replayRecord && replayFrames ? (
+        <ReplayView
+          frames={replayFrames}
+          mode={replayRecord.mode}
+          loadout={loadout}
+          initialCursor={0}
+          closeLabel="기보함"
+          onClose={() => {
+            playCardSelect();
+            setReplayRecord(null);
+            setModal('history');
+          }}
+        />
+      ) : !mode ? (
         <Home
           stats={stats}
           prefs={prefs}
           ownedSkinsCount={ownedVisibleCount}
           totalSkinsCount={totalVisibleSkins}
+          historyCount={historyList.length}
           onPractice={(difficulty) => setMode({ kind: 'practice', difficulty })}
           onLocal={() => setMode({ kind: 'local' })}
           onOpenRules={() => setModal('rules')}
           onOpenSkins={() => setModal('skins')}
+          onOpenHistory={() => {
+            setHistoryList(loadMatchHistory());
+            setModal('history');
+          }}
           onOpenSettings={() => setModal('settings')}
           onToggleMute={toggleMute}
         />
@@ -89,6 +123,21 @@ export function App() {
           loadout={loadout}
           owned={owned}
           onEquip={equip}
+          onClose={() => setModal(null)}
+        />
+      )}
+      {modal === 'history' && (
+        <HistoryModal
+          records={historyList}
+          onSelect={(rec) => {
+            setModal(null);
+            setReplayRecord(rec);
+          }}
+          onDelete={(id) => setHistoryList(deleteMatchRecord(id))}
+          onClearAll={() => {
+            clearMatchHistory();
+            setHistoryList([]);
+          }}
           onClose={() => setModal(null)}
         />
       )}

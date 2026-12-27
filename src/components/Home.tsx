@@ -9,6 +9,7 @@ import {
   IconCheck,
   IconCpu,
   IconHelp,
+  IconHistory,
   IconPalette,
   IconSliders,
   IconTrophy,
@@ -22,10 +23,12 @@ interface Props {
   prefs: UserPrefs;
   ownedSkinsCount: number;
   totalSkinsCount: number;
+  historyCount: number;
   onPractice: (d: Difficulty) => void;
   onLocal: () => void;
   onOpenRules: () => void;
   onOpenSkins: () => void;
+  onOpenHistory: () => void;
   onOpenSettings: () => void;
   onToggleMute: () => void;
 }
@@ -42,10 +45,12 @@ export function Home({
   prefs,
   ownedSkinsCount,
   totalSkinsCount,
+  historyCount,
   onPractice,
   onLocal,
   onOpenRules,
   onOpenSkins,
+  onOpenHistory,
   onOpenSettings,
   onToggleMute,
 }: Props) {
@@ -175,7 +180,7 @@ export function Home({
               </span>
             </button>
 
-            <div className="utility-row">
+            <div className="utility-row triple">
               <button
                 type="button"
                 id="btn-open-skins"
@@ -185,11 +190,24 @@ export function Home({
                   onOpenSkins();
                 }}
               >
-                <IconPalette size={16} />
-                <span>스킨 공방</span>
+                <IconPalette size={15} />
+                <span>스킨</span>
                 <em className="count-pill">
                   {ownedSkinsCount}/{totalSkinsCount}
                 </em>
+              </button>
+              <button
+                type="button"
+                id="btn-open-history"
+                className="utility-btn"
+                onClick={() => {
+                  playCardSelect();
+                  onOpenHistory();
+                }}
+              >
+                <IconHistory size={15} />
+                <span>기보함</span>
+                {historyCount > 0 && <em className="count-pill">{historyCount}</em>}
               </button>
               <button
                 type="button"
@@ -200,8 +218,8 @@ export function Home({
                   onOpenRules();
                 }}
               >
-                <IconHelp size={16} />
-                <span>규칙 가이드</span>
+                <IconHelp size={15} />
+                <span>규칙</span>
               </button>
             </div>
           </div>

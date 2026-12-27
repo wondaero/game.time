@@ -116,9 +116,30 @@ export function playWin() {
   if (!ac) return;
   const notes = [523.25, 659.25, 783.99, 987.77, 1046.5];
   notes.forEach((n, idx) => {
-    tone(ac, n, idx * 0.075, 0.45, 0.08, 'sine');
-    tone(ac, n * 2, idx * 0.075, 0.22, 0.025, 'triangle');
+    tone(ac, n, idx * 0.095, 0.58, 0.08, 'sine');
+    tone(ac, n * 2, idx * 0.095, 0.28, 0.025, 'triangle');
   });
+}
+
+/** AI 결정타 조준 시 느린 심장박동·초침 공명 */
+export function playClimaxAim() {
+  const ac = getCtx();
+  if (!ac) return;
+  tone(ac, 196, 0, 0.32, 0.06, 'sine', 165);
+  tone(ac, 587.33, 0.02, 0.25, 0.03, 'triangle');
+  tone(ac, 185, 0.42, 0.36, 0.075, 'sine', 146.8);
+}
+
+/** 마지막 승리 수 슬로우모션 임팩트 공명 */
+export function playClimaxImpact(value: number) {
+  const ac = getCtx();
+  if (!ac) return;
+  const base = CLOCK_SCALE[((value - 1) % 12 + 12) % 12] ?? 440;
+  // 깊은 황동 종 저음 + 느리게 퍼지는 배음
+  tone(ac, base * 0.5, 0, 0.95, 0.11, 'sine', base * 0.48);
+  tone(ac, base, 0.04, 0.85, 0.09, 'triangle');
+  tone(ac, base * 1.5, 0.12, 0.72, 0.045, 'sine');
+  tone(ac, base * 2, 0.2, 0.6, 0.03, 'sine');
 }
 
 /** 패배 화음 */
@@ -127,7 +148,7 @@ export function playLose() {
   if (!ac) return;
   const notes = [392.0, 349.23, 311.13, 261.63];
   notes.forEach((n, idx) => {
-    tone(ac, n, idx * 0.11, 0.4, 0.07, 'triangle');
+    tone(ac, n, idx * 0.13, 0.48, 0.07, 'triangle');
   });
 }
 

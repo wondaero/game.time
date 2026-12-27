@@ -13,6 +13,10 @@ interface Props {
   /** AI 가 보고 있는 칸 */
   glance?: number | null;
   aiming?: boolean;
+  /** AI 결정타 슬로우 조준 여부 */
+  climaxAim?: boolean;
+  /** 마지막 승리 수 슬로우모션 하이라이트 연출 */
+  climax?: boolean;
   /** 플레이어별 놓기 효과 클래스 */
   placeFx?: [string, string];
   /** 승자의 승리 효과 클래스 */
@@ -39,6 +43,8 @@ export function Board({
   onTile,
   glance = null,
   aiming = false,
+  climaxAim = false,
+  climax = false,
   placeFx = ['', ''],
   winFx = '',
   corners = false,
@@ -49,7 +55,7 @@ export function Board({
 
   return (
     <div className="board-wrap">
-      <div className="bezel">
+      <div className={cls('bezel', climax && 'climax-bezel')}>
         {/* 베젤 외곽 12/3/6/9 시계 눈금 (판 바깥 장식) */}
         <span className="bezel-mark m12" aria-hidden />
         <span className="bezel-mark m3" aria-hidden />
@@ -61,6 +67,7 @@ export function Board({
             'board',
             armed && 'armed',
             (state.winner !== null || state.draw) && 'over',
+            climax && 'climax',
             winFx,
             corners && 'corners',
             corners && state.winner === null && !state.draw && `turn-${state.turn}`,
@@ -89,7 +96,7 @@ export function Board({
                 win={winSet.has(i)}
                 corners={corners}
                 previewValue={previewValue}
-                look={glance === i ? (aiming ? 'aim' : 'glance') : null}
+                look={glance === i ? (aiming ? (climaxAim ? 'climax-aim' : 'aim') : 'glance') : null}
                 disabled={!interactive}
                 onClick={() => onTile(i)}
               />
@@ -98,7 +105,7 @@ export function Board({
 
           {/* 승리 3칸을 관통하는 SVG 황금 라인 */}
           {state.winLines.length > 0 && (
-            <svg className="win-lines-svg" viewBox="0 0 100 100" aria-hidden>
+            <svg key={`wl-${state.seq}`} className="win-lines-svg" viewBox="0 0 100 100" aria-hidden>
               {state.winLines.map((line, idx) => {
                 const [x1, y1] = tileCenter(line[0]);
                 const [x2, y2] = tileCenter(line[line.length - 1]);

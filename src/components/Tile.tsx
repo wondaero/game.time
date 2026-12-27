@@ -17,7 +17,7 @@ interface Props {
   value: Cell;
   pulse: Pulse | null;
   win: boolean;
-  look: 'glance' | 'aim' | null;
+  look: 'glance' | 'aim' | 'climax-aim' | null;
   /** 초보자 옵션 ON + 카드 선택 시 결과 숫자 미리보기 */
   previewValue: number | null;
   /** 2인 모드: 트럼프 카드식 양방향 숫자 */

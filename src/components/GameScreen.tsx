@@ -10,14 +10,15 @@ import {
 import { useGame, type GameMode } from '../hooks/useGame';
 import { DEFAULT_LOADOUT, allSkins, resolveSkinView } from '../skins/registry';
 import type { Loadout } from '../skins/types';
+import { saveMatchRecord } from '../storage/history';
 import type { UserPrefs } from '../storage/prefs';
 import { recordLocalMatch, recordPracticeMatch } from '../storage/stats';
 import { cls } from '../util';
 import { Board } from './Board';
 import {
   IconArrowLeft,
-  IconEye,
   IconHelp,
+  IconHistory,
   IconRefresh,
   IconSliders,
   IconTrophy,
@@ -25,6 +26,7 @@ import {
   IconVolumeOn,
 } from './Icons';
 import { PlayerPanel } from './PlayerPanel';
+import { ReplayView } from './ReplayView';
 
 interface Props {
   mode: GameMode;
@@ -49,19 +51,20 @@ export function GameScreen({
 }: Props) {
   const local = mode.kind === 'local';
   const [showResult, setShowResult] = useState(false);
-  const [inspectingBoard, setInspectingBoard] = useState(false);
+  const [replaying, setReplaying] = useState(false);
   const [confirmExit, setConfirmExit] = useState(false);
   const [unlockedNames, setUnlockedNames] = useState<string[]>([]);
 
   const handleGameEnd = useCallback(
-    (finalState: GameState) => {
+    (finalState: GameState, history: GameState[]) => {
+      saveMatchRecord(mode, history);
       if (mode.kind === 'practice') {
         const outcome = finalState.draw ? 'draw' : finalState.winner === 0 ? 'win' : 'lose';
         const { newlyUnlocked } = recordPracticeMatch(mode.difficulty, outcome, finalState.moveCount);
         if (newlyUnlocked.length > 0) {
           const skinMap = new Map(allSkins().map((s) => [s.id, s.name]));
           setUnlockedNames(newlyUnlocked.map((id) => skinMap.get(id) ?? id));
-          window.setTimeout(() => playUnlock(), 550);
+          window.setTimeout(() => playUnlock(), 900);
         }
       } else {
         recordLocalMatch();
@@ -81,20 +84,22 @@ export function GameScreen({
   );
   const viewerLost = mode.kind === 'practice' && state.winner === 1;
 
-  // 결과 모달 표시 지연 (승리 라인 연출을 충분히 감상한 뒤 표시)
+  // 승리 시 슬로우모션 하이라이트(2.15초)를 충분히 감상한 뒤 결과 모달 노출
   useEffect(() => {
     if (!gameOver) {
       setShowResult(false);
-      setInspectingBoard(false);
+      setReplaying(false);
       setUnlockedNames([]);
       return;
     }
-    const id = window.setTimeout(() => setShowResult(true), 1250);
+    const delay = state.winner !== null ? 2150 : 1100;
+    const id = window.setTimeout(() => setShowResult(true), delay);
     return () => clearTimeout(id);
-  }, [gameOver]);
+  }, [gameOver, state.winner]);
 
   // 데스크톱 키보드 단축키 (1/2/3 카드 선택, Esc 선택 해제)
   useEffect(() => {
+    if (replaying) return;
     const onKey = (e: KeyboardEvent) => {
       if (confirmExit) {
         if (e.key === 'Escape') setConfirmExit(false);
@@ -109,13 +114,62 @@ export function GameScreen({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [confirmExit, g]);
+  }, [confirmExit, g, replaying]);
+
+  const lastMoveLog = useMemo(() => {
+    if (!state.placements.length) {
+      const starter = state.players[state.turn].name;
+      return `${starter} 선공`;
+    }
+    const sys = state.placements.find((p) => p.by === 'system');
+    if (sys) return `시간 뒤틀림 · ${sys.value} 출현`;
+    const p = state.placements[0];
+    if (p.by === 'system') return `시간 뒤틀림 · ${p.value}`;
+    const actor = state.players[p.by].name;
+    return p.prevValue === null
+      ? `${actor} · ${p.value} 배치`
+      : `${actor} · ${p.prevValue}+${p.added} → ${p.value}`;
+  }, [state.placements, state.players, state.turn]);
+
+  const winBadges = useMemo(() => {
+    if (!state.winLines.length) return [];
+    return state.winLines
+      .map((line) => describeWinLine(state.board, line))
+      .filter((x): x is NonNullable<typeof x> => x !== null)
+      .map((s) => {
+        const label = s.kind === 'same' ? '트리플' : '연속';
+        return `${label} ${s.values.join(' · ')}`;
+      });
+  }, [state.board, state.winLines]);
+
+  if (replaying) {
+    return (
+      <ReplayView
+        frames={g.history}
+        mode={mode}
+        loadout={loadout}
+        initialCursor={g.history.length - 1}
+        closeLabel="결과 보기"
+        onClose={() => {
+          playCardSelect();
+          setReplaying(false);
+          setShowResult(true);
+        }}
+        onRematch={() => {
+          setReplaying(false);
+          g.restart();
+        }}
+      />
+    );
+  }
 
   const statusFor = (active: boolean, human: boolean) => {
     if (!active) return undefined;
     if (!human) {
       return g.ai.phase === 'aiming'
-        ? '조준 중'
+        ? g.ai.climax
+          ? '결정타!'
+          : '조준 중'
         : g.ai.card !== null
           ? '카드 선택'
           : g.ai.phase === 'thinking'
@@ -155,34 +209,6 @@ export function GameScreen({
     );
   };
 
-  // 직전 수 요약 텍스트
-  const lastMoveLog = useMemo(() => {
-    if (!state.placements.length) {
-      const starter = state.players[state.turn].name;
-      return `${starter} 선공`;
-    }
-    const sys = state.placements.find((p) => p.by === 'system');
-    if (sys) return `시간 뒤틀림 · ${sys.value} 출현`;
-    const p = state.placements[0];
-    if (p.by === 'system') return `시간 뒤틀림 · ${p.value}`;
-    const actor = state.players[p.by].name;
-    return p.prevValue === null
-      ? `${actor} · ${p.value} 배치`
-      : `${actor} · ${p.prevValue}+${p.added} → ${p.value}`;
-  }, [state.placements, state.players, state.turn]);
-
-  // 승리 패턴 요약 배지들
-  const winBadges = useMemo(() => {
-    if (!state.winLines.length) return [];
-    return state.winLines
-      .map((line) => describeWinLine(state.board, line))
-      .filter((x): x is NonNullable<typeof x> => x !== null)
-      .map((s) => {
-        const label = s.kind === 'same' ? '트리플' : '연속';
-        return `${label} ${s.values.join(' · ')}`;
-      });
-  }, [state.board, state.winLines]);
-
   const armedCardValue =
     g.canAct && g.selected !== null ? (state.players[state.turn].hand[g.selected] ?? null) : null;
 
@@ -209,8 +235,15 @@ export function GameScreen({
     }
   };
 
+  const inWinClimax = state.winner !== null;
+  const waitingForResult = inWinClimax && !showResult;
+  const aiClimaxAiming = g.ai.phase === 'aiming' && g.ai.climax;
+
   return (
-    <div className={cls('game', mode.kind)}>
+    <div
+      className={cls('game', mode.kind, (inWinClimax || aiClimaxAiming) && 'in-climax')}
+      onClick={waitingForResult ? () => setShowResult(true) : undefined}
+    >
       {/* 상단/사이드 내비게이션 */}
       <nav className="game-nav" aria-label="게임 메뉴">
         <button type="button" id="btn-game-exit" className="nav-back" onClick={requestExit}>
@@ -260,68 +293,55 @@ export function GameScreen({
         </div>
       </nav>
 
-      {/* 보드 영역 (데스크톱·가로에서는 왼쪽, 모바일 세로에서는 중앙) */}
+      {/* 보드 영역 */}
       <div className="arena-board">
-        <Board
-          state={state}
-          interactive={g.canAct}
-          armed={g.canAct && g.selected !== null}
-          armedCardValue={armedCardValue}
-          showPreview={prefs.showPreview}
-          onTile={g.placeAt}
-          glance={g.ai.glance}
-          aiming={g.ai.phase === 'aiming'}
-          placeFx={skin.placeFx}
-          winFx={state.winner === null ? '' : skin.winFx(state.winner)}
-          corners={local}
-        />
+        <div className="board-stage">
+          {(aiClimaxAiming || waitingForResult) && (
+            <div className="highlight-pill" role="status">
+              {aiClimaxAiming
+                ? 'HIGHLIGHT · 결정타 조준'
+                : winBadges[0]
+                  ? `HIGHLIGHT · ${winBadges[0]}`
+                  : 'HIGHLIGHT · 결판'}
+            </div>
+          )}
+          <Board
+            state={state}
+            interactive={g.canAct}
+            armed={g.canAct && g.selected !== null}
+            armedCardValue={armedCardValue}
+            showPreview={prefs.showPreview}
+            onTile={g.placeAt}
+            glance={g.ai.glance}
+            aiming={g.ai.phase === 'aiming'}
+            climaxAim={g.ai.climax}
+            climax={inWinClimax}
+            placeFx={skin.placeFx}
+            winFx={state.winner === null ? '' : skin.winFx(state.winner)}
+            corners={local}
+          />
+        </div>
       </div>
 
-      {/* 플레이어 1(상단 / AI 또는 맞은편) */}
       <div className="arena-p1">{panel(1)}</div>
-
-      {/* 플레이어 0(하단 / 나) */}
       <div className="arena-p0">{panel(0)}</div>
 
-      {/* 비차단 상단 알림 토스트 (보드 중앙을 가리지 않음) */}
+      {/* 하이라이트 재생 중 스킵 힌트 */}
+      {waitingForResult && (
+        <div className="climax-skip-hint" aria-live="polite">
+          화면을 탭해 결과 바로 보기
+        </div>
+      )}
+
+      {/* 비차단 상단 알림 토스트 */}
       {g.toast && (
         <div key={g.toast.id} className={cls('toast-banner', g.toast.kind)} role="status" aria-live="polite">
           {g.toast.text}
         </div>
       )}
 
-      {/* 보드 보기 모드 플로팅 바 */}
-      {gameOver && inspectingBoard && (
-        <div className="inspect-bar">
-          <button
-            type="button"
-            className="btn-secondary"
-            onClick={() => {
-              playCardSelect();
-              setInspectingBoard(false);
-              setShowResult(true);
-            }}
-          >
-            결과 보기
-          </button>
-          <button
-            type="button"
-            className="btn-primary"
-            onClick={() => {
-              playCardSelect();
-              g.restart();
-            }}
-          >
-            <IconRefresh size={15} /> 다시 하기
-          </button>
-          <button type="button" className="btn-secondary" onClick={onExit}>
-            메뉴로
-          </button>
-        </div>
-      )}
-
       {/* 승패 결과 모달 */}
-      {showResult && !inspectingBoard && (
+      {showResult && (
         <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="result-title">
           <div className={cls('result-card', viewerLost && skin.loseFx)}>
             <p className="modal-kicker">
@@ -364,13 +384,14 @@ export function GameScreen({
               <div className="result-sub-actions">
                 <button
                   type="button"
+                  id="btn-result-replay"
                   className="btn-secondary"
                   onClick={() => {
                     playCardSelect();
-                    setInspectingBoard(true);
+                    setReplaying(true);
                   }}
                 >
-                  <IconEye size={15} /> 보드 보기
+                  <IconHistory size={15} /> 복기하기
                 </button>
                 <button type="button" className="btn-secondary" onClick={onExit}>
                   메뉴로

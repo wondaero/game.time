@@ -9,6 +9,8 @@ import AIWorker from '../game/ai.worker?worker';
 import {
   playCardDeselect,
   playCardSelect,
+  playClimaxAim,
+  playClimaxImpact,
   playDraw,
   playLose,
   playPlace,
@@ -27,6 +29,8 @@ export interface AIView {
   glance: number | null;
   /** AI 가 집어든 카드 */
   card: number | null;
+  /** 승리 결정타(하이라이트 슬로우 조준) 여부 */
+  climax: boolean;
 }
 
 export interface ToastMessage {
@@ -35,7 +39,7 @@ export interface ToastMessage {
   text: string;
 }
 
-const IDLE_AI: AIView = { phase: 'idle', glance: null, card: null };
+const IDLE_AI: AIView = { phase: 'idle', glance: null, card: null, climax: false };
 
 function glanceTile(board: GameState['board']): number {
   const filled = board.flatMap((v, i) => (v === null ? [] : [i]));
@@ -48,24 +52,29 @@ function glanceTile(board: GameState['board']): number {
 
 const rng = Math.random;
 const AFTER_MOVE_MS = 520;
+const AFTER_WIN_CLIMAX_MS = 1350;
 const WARP_DELAY_MS = 420;
 const AFTER_WARP_MS = 1280;
 const AI_PICK_MS = 380;
 const AI_AIM_MS = 440;
+const AI_AIM_CLIMAX_MS = 980;
 
 const namesFor = (mode: GameMode): [string, string] =>
   mode.kind === 'practice' ? ['나', `AI · ${difficultyLabel(mode.difficulty)}`] : ['플레이어 1', '플레이어 2'];
 
 export interface UseGameOptions {
   turnMs: number;
-  onGameEnd?: (finalState: GameState) => void;
+  onGameEnd?: (finalState: GameState, history: GameState[]) => void;
 }
 
 /** 플레이어 0 = 아래(사람), 플레이어 1 = 위(AI 또는 맞은편 사람) */
 export function useGame(mode: GameMode, options: UseGameOptions) {
   const { turnMs, onGameEnd } = options;
-  const [state, setState] = useState<GameState>(() => createGame(namesFor(mode), rng));
+  const [initial] = useState<GameState>(() => createGame(namesFor(mode), rng));
+  const [state, setState] = useState<GameState>(initial);
+  const [history, setHistory] = useState<GameState[]>([initial]);
   const stateRef = useRef(state);
+  const historyRef = useRef<GameState[]>([initial]);
   const [busy, setBusy] = useState(false);
   const [turnStartedAt, setTurnStartedAt] = useState(() => performance.now());
   const [selected, setSelected] = useState<number | null>(null);
@@ -115,15 +124,22 @@ export function useGame(mode: GameMode, options: UseGameOptions) {
       if (next === cur) return;
 
       stateRef.current = next;
+      const nextHistory = [...historyRef.current, next];
+      historyRef.current = nextHistory;
+      setHistory(nextHistory);
       setSelected(null);
       setBusy(true);
 
       const playerPlacement = next.placements[0];
       const systemPlacement = next.placements.find((p) => p.by === 'system');
+      const isWinClimax = next.winner !== null;
 
       if (cause === 'timeout') {
         playTimeout();
         showToast('timeout', '시간 초과 · 카드를 자동으로 배치했습니다', 1800);
+      } else if (isWinClimax && playerPlacement) {
+        // 마지막 결정타: 느린 황동 종 임팩트 공명
+        playClimaxImpact(playerPlacement.value);
       } else if (playerPlacement) {
         playPlace(playerPlacement.value, playerPlacement.by === 1);
       }
@@ -154,12 +170,16 @@ export function useGame(mode: GameMode, options: UseGameOptions) {
         if (isGameOver(next)) {
           if (endedSeqRef.current !== next.seq) {
             endedSeqRef.current = next.seq;
-            if (next.draw) playDraw();
-            else if (mode.kind === 'practice' && next.winner === 1) playLose();
-            else playWin();
-            onGameEndRef.current?.(next);
+            if (next.draw) {
+              playDraw();
+            } else if (mode.kind === 'practice' && next.winner === 1) {
+              later(() => playLose(), 540);
+            } else {
+              later(() => playWin(), 520);
+            }
+            onGameEndRef.current?.(next, nextHistory);
           }
-          later(() => setBusy(false), AFTER_MOVE_MS);
+          later(() => setBusy(false), isWinClimax ? AFTER_WIN_CLIMAX_MS : AFTER_MOVE_MS);
         } else {
           later(() => {
             setBusy(false);
@@ -225,8 +245,8 @@ export function useGame(mode: GameMode, options: UseGameOptions) {
   }, [mode.kind]);
 
   /**
-   * AI 연출: 판을 훑어봄(glance) → 카드를 집음(최소 380ms) → 칸을 조준(최소 440ms) → 놓음.
-   * Worker 연산이 길어지거나 실패해도 fallback으로 전환해 절대 멈추지 않는다.
+   * AI 연출: 판을 훑어봄(glance) → 카드를 집음 → 칸을 조준 → 놓음.
+   * 결정타(reason === 'win')일 때는 조준 단계를 슬로우모션(980ms)으로 감속해 긴장감을 높인다.
    */
   const [ai, setAi] = useState<AIView>(IDLE_AI);
 
@@ -252,17 +272,20 @@ export function useGame(mode: GameMode, options: UseGameOptions) {
     const perform = ({ move, reason }: Decision) => {
       if (cancelled || resolved || stateRef.current !== requested) return;
       resolved = true;
+      const isWinShot = reason === 'win';
+      const aimMs = isWinShot ? AI_AIM_CLIMAX_MS : AI_AIM_MS;
       const elapsed = performance.now() - startedAt;
-      const thinkLeft = Math.max(120, thinkTime(reason, rng) - elapsed - AI_PICK_MS - AI_AIM_MS);
+      const thinkLeft = Math.max(120, thinkTime(reason, rng) - elapsed - AI_PICK_MS - aimMs);
 
       at(thinkLeft, () => {
         playCardSelect();
-        setAi((a) => ({ ...a, card: move.cardIdx }));
+        setAi((a) => ({ ...a, card: move.cardIdx, climax: isWinShot }));
       });
       at(thinkLeft + AI_PICK_MS, () => {
-        setAi((a) => ({ ...a, phase: 'aiming', glance: move.tileIdx }));
+        if (isWinShot) playClimaxAim();
+        setAi((a) => ({ ...a, phase: 'aiming', glance: move.tileIdx, climax: isWinShot }));
       });
-      at(thinkLeft + AI_PICK_MS + AI_AIM_MS, () => {
+      at(thinkLeft + AI_PICK_MS + aimMs, () => {
         setAi(IDLE_AI);
         play(move, 'ai');
       });
@@ -290,7 +313,6 @@ export function useGame(mode: GameMode, options: UseGameOptions) {
       } catch {
         onErr();
       }
-      // Worker 응답이 지연/차단될 경우 메인 스레드 안전 폴백
       at(2000, () => {
         if (!resolved) {
           workerBroken.current = true;
@@ -335,7 +357,9 @@ export function useGame(mode: GameMode, options: UseGameOptions) {
     endedSeqRef.current = null;
     const g = createGame(namesFor(mode), rng);
     stateRef.current = g;
+    historyRef.current = [g];
     setState(g);
+    setHistory([g]);
     setBusy(false);
     setSelected(null);
     setToast(null);
@@ -345,6 +369,7 @@ export function useGame(mode: GameMode, options: UseGameOptions) {
 
   return {
     state,
+    history,
     busy,
     selected,
     toast,
