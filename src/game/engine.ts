@@ -15,6 +15,7 @@ export const TILE_COUNT = SIZE * SIZE;
 export const HAND_SIZE = 3;
 export const MAX_NUM = 12;
 export const TURN_MS = 60_000;
+export const MAX_MOVES = 120;
 
 export type PlayerId = 0 | 1;
 export type Cell = number | null;
@@ -23,6 +24,8 @@ export type Rng = () => number;
 export interface Player {
   name: string;
   hand: number[];
+  /** 카드 슬롯별 고유 ID — 같은 숫자를 다시 뽑아도 UI가 새 카드로 인식 */
+  handIds: number[];
 }
 
 export interface Move {
@@ -32,6 +35,7 @@ export interface Move {
 
 export interface Placement {
   tileIdx: number;
+  prevValue: Cell;
   added: number;
   value: number;
   by: PlayerId | 'system';
@@ -43,11 +47,15 @@ export interface GameState {
   turn: PlayerId;
   moveCount: number;
   winner: PlayerId | null;
+  /** 최대 수(MAX_MOVES) 도달 시 무승부 */
+  draw: boolean;
   winLines: number[][];
   /** 직전 applyMove 에서 놓인 타일들 (연출용) */
   placements: Placement[];
   /** applyMove 마다 증가 (연출 key) */
   seq: number;
+  /** 다음 카드에 부여할 고유 ID */
+  nextCardId: number;
 }
 
 /* ---------- utils ---------- */
@@ -94,6 +102,25 @@ export function winLinesAt(board: readonly Cell[], tileIdx: number): number[][] 
     .map((l) => [...l]);
 }
 
+export interface WinLineSummary {
+  kind: 'same' | 'asc' | 'desc';
+  values: [number, number, number];
+}
+
+export function describeWinLine(board: readonly Cell[], line: readonly number[]): WinLineSummary | null {
+  const [a, b, c] = line;
+  const va = board[a];
+  const vb = board[b];
+  const vc = board[c];
+  if (va === null || vb === null || vc === null) return null;
+  const d = vb - va;
+  if (vc - vb !== d) return null;
+  if (d === 0) return { kind: 'same', values: [va, vb, vc] };
+  if (d === 1) return { kind: 'asc', values: [va, vb, vc] };
+  if (d === -1) return { kind: 'desc', values: [va, vb, vc] };
+  return null;
+}
+
 /** tileIdx 에 value 가 놓이면 승리하는지. board 를 잠깐 변경 후 원복한다. */
 export function wouldWin(board: Cell[], tileIdx: number, value: number): boolean {
   const prev = board[tileIdx];
@@ -116,6 +143,7 @@ const STALL_RULES = [
   { afterMoves: 5, minFilled: 2 },
   { afterMoves: 9, minFilled: 3 },
   { afterMoves: 17, minFilled: 4 },
+  { afterMoves: 27, minFilled: 5 },
 ];
 
 export function isStalled(board: readonly Cell[], moveCount: number): boolean {
@@ -123,13 +151,15 @@ export function isStalled(board: readonly Cell[], moveCount: number): boolean {
   return STALL_RULES.some((r) => moveCount >= r.afterMoves && filled < r.minFilled);
 }
 
-/** 기존 숫자들과 ±1 이내가 아닌 숫자를, 이웃이 가장 많은 빈칸에 배치 (승리 불가 보장) */
+/** 기존 숫자들과 ±1 이내가 아닌 숫자를 우선 선택해 이웃이 가장 많은 빈칸에 배치 (승리 불가 보장) */
 export function forcedPlacement(board: Cell[], rng: Rng): Placement | null {
+  const empties = board.flatMap((v, i) => (v === null ? [i] : []));
+  if (!empties.length) return null;
+
   const filled = board.filter((v): v is number => v !== null);
-  const nums = Array.from({ length: MAX_NUM }, (_, i) => i + 1).filter((n) =>
-    filled.every((f) => Math.abs(f - n) > 1),
-  );
-  if (!nums.length) return null;
+  const allNums = Array.from({ length: MAX_NUM }, (_, i) => i + 1);
+  const isolatedNums = allNums.filter((n) => filled.every((f) => Math.abs(f - n) > 1));
+  const candidateNums = isolatedNums.length ? isolatedNums : allNums;
 
   const neighbors = (t: number) => {
     const r = Math.floor(t / SIZE), c = t % SIZE;
@@ -139,39 +169,52 @@ export function forcedPlacement(board: Cell[], rng: Rng): Placement | null {
         if ((dr || dc) && inBounds(r + dr, c + dc) && board[at(r + dr, c + dc)] !== null) n++;
     return n;
   };
-  const empties = board.flatMap((v, i) => (v === null ? [i] : []));
-  if (!empties.length) return null;
   const best = Math.max(...empties.map(neighbors));
   const tiles = empties.filter((t) => neighbors(t) === best);
 
-  const options = tiles.flatMap((t) => nums.filter((n) => !wouldWin(board, t, n)).map((n) => [t, n] as const));
+  let options = tiles.flatMap((t) =>
+    candidateNums.filter((n) => !wouldWin(board, t, n)).map((n) => [t, n] as const),
+  );
+  if (!options.length && candidateNums !== allNums) {
+    options = tiles.flatMap((t) =>
+      allNums.filter((n) => !wouldWin(board, t, n)).map((n) => [t, n] as const),
+    );
+  }
   if (!options.length) return null;
   const [tileIdx, value] = pick(options, rng);
-  return { tileIdx, added: value, value, by: 'system' };
+  return { tileIdx, prevValue: null, added: value, value, by: 'system' };
 }
 
 /* ---------- game ---------- */
 
 export function createGame(names: [string, string], rng: Rng, first?: PlayerId): GameState {
+  let nextCardId = 1;
   const hand = () => Array.from({ length: HAND_SIZE }, () => drawCard(rng));
+  const ids = () => Array.from({ length: HAND_SIZE }, () => nextCardId++);
   return {
     board: Array<Cell>(TILE_COUNT).fill(null),
     players: [
-      { name: names[0], hand: hand() },
-      { name: names[1], hand: hand() },
+      { name: names[0], hand: hand(), handIds: ids() },
+      { name: names[1], hand: hand(), handIds: ids() },
     ],
     turn: first ?? (randInt(rng, 0, 1) as PlayerId),
     moveCount: 0,
     winner: null,
+    draw: false,
     winLines: [],
     placements: [],
     seq: 0,
+    nextCardId,
   };
+}
+
+export function isGameOver(state: GameState): boolean {
+  return state.winner !== null || state.draw;
 }
 
 export function isValidMove(state: GameState, move: Move): boolean {
   return (
-    state.winner === null &&
+    !isGameOver(state) &&
     Number.isInteger(move.cardIdx) && move.cardIdx >= 0 && move.cardIdx < HAND_SIZE &&
     Number.isInteger(move.tileIdx) && move.tileIdx >= 0 && move.tileIdx < TILE_COUNT
   );
@@ -185,20 +228,37 @@ export function applyMove(state: GameState, move: Move, rng: Rng): GameState {
   const card = player.hand[move.cardIdx];
 
   const board = state.board.slice();
-  const value = addClock(board[move.tileIdx], card);
+  const prevValue = board[move.tileIdx];
+  const value = addClock(prevValue, card);
   board[move.tileIdx] = value;
-  const placements: Placement[] = [{ tileIdx: move.tileIdx, added: card, value, by: me }];
+  const placements: Placement[] = [{ tileIdx: move.tileIdx, prevValue, added: card, value, by: me }];
 
   const hand = player.hand.slice();
   hand[move.cardIdx] = drawCard(rng);
+  const handIds = player.handIds ? player.handIds.slice() : Array.from({ length: HAND_SIZE }, (_, i) => i + 1);
+  const nextCardId = (state.nextCardId ?? HAND_SIZE * 2 + 1) + 1;
+  handIds[move.cardIdx] = nextCardId - 1;
   const players = state.players.slice() as [Player, Player];
-  players[me] = { ...player, hand };
+  players[me] = { ...player, hand, handIds };
 
   const moveCount = state.moveCount + 1;
-  const base = { ...state, board, players, moveCount, placements, seq: state.seq + 1 };
+  const base: GameState = {
+    ...state,
+    board,
+    players,
+    moveCount,
+    placements,
+    seq: state.seq + 1,
+    nextCardId,
+    draw: false,
+  };
 
   const winLines = winLinesAt(board, move.tileIdx);
   if (winLines.length) return { ...base, winner: me, winLines };
+
+  if (moveCount >= MAX_MOVES) {
+    return { ...base, draw: true, winLines: [] };
+  }
 
   if (isStalled(board, moveCount)) {
     const forced = forcedPlacement(board, rng);

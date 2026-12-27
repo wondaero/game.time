@@ -1,61 +1,270 @@
 import { useState } from 'react';
+import { playCardSelect } from '../audio/sound';
 import { DIFFICULTIES, type Difficulty } from '../game/ai';
+import type { UserPrefs } from '../storage/prefs';
+import type { PlayerStats } from '../storage/stats';
+import { cls } from '../util';
+import {
+  IconArrowLeft,
+  IconCheck,
+  IconCpu,
+  IconHelp,
+  IconPalette,
+  IconSliders,
+  IconTrophy,
+  IconUsers,
+  IconVolumeOff,
+  IconVolumeOn,
+} from './Icons';
 
 interface Props {
+  stats: PlayerStats;
+  prefs: UserPrefs;
+  ownedSkinsCount: number;
+  totalSkinsCount: number;
   onPractice: (d: Difficulty) => void;
   onLocal: () => void;
+  onOpenRules: () => void;
+  onOpenSkins: () => void;
+  onOpenSettings: () => void;
+  onToggleMute: () => void;
 }
 
-export function Home({ onPractice, onLocal }: Props) {
+const TIER_DOTS: Record<Difficulty, number> = {
+  beginner: 1,
+  intermediate: 2,
+  advanced: 3,
+  master: 4,
+};
+
+export function Home({
+  stats,
+  prefs,
+  ownedSkinsCount,
+  totalSkinsCount,
+  onPractice,
+  onLocal,
+  onOpenRules,
+  onOpenSkins,
+  onOpenSettings,
+  onToggleMute,
+}: Props) {
   const [picking, setPicking] = useState(false);
+  const totalGames = stats.wins + stats.losses + stats.draws;
+  const winRate = totalGames > 0 ? Math.round((stats.wins / totalGames) * 100) : 0;
 
   return (
     <main className="home">
-      <div className="logo" aria-hidden>
-        <span className="logo-hand h" />
-        <span className="logo-hand m" />
-      </div>
-      <h1>시간에 갇힌 자</h1>
-      <p className="tagline">12시간의 시계로 3칸을 맞춰라</p>
-
-      {!picking ? (
-        <div className="menu">
-          <button type="button" className="primary" onClick={() => setPicking(true)}>
-            연습 모드
-            <small>AI와 1:1</small>
+      <div className="home-card">
+        <div className="home-top-tools">
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={onOpenRules}
+            aria-label="게임 규칙"
+            title="게임 규칙"
+          >
+            <IconHelp />
           </button>
-          <button type="button" onClick={onLocal}>
-            둘이서 한 폰으로
-            <small>마주 보고 대결</small>
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={onToggleMute}
+            aria-label={prefs.muted ? '소리 켜기' : '소리 끄기'}
+            title={prefs.muted ? '소리 켜기' : '소리 끄기'}
+          >
+            {prefs.muted ? <IconVolumeOff /> : <IconVolumeOn />}
           </button>
-          <button type="button" disabled>
-            온라인 대전
-            <small>준비 중</small>
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={onOpenSettings}
+            aria-label="설정"
+            title="설정"
+          >
+            <IconSliders />
           </button>
         </div>
-      ) : (
-        <div className="menu">
-          {DIFFICULTIES.map((d) => (
-            <button type="button" key={d.id} onClick={() => onPractice(d.id)}>
-              {d.label}
-              <small>{d.desc}</small>
+
+        {/* 정밀 천문시계 엠블럼 */}
+        <div className="crest" aria-hidden="true">
+          <svg viewBox="0 0 120 120" className="crest-svg">
+            <circle cx="60" cy="60" r="56" className="crest-outer" />
+            <circle cx="60" cy="60" r="49" className="crest-inner" />
+            {Array.from({ length: 12 }, (_, i) => {
+              const deg = i * 30;
+              const major = i % 3 === 0;
+              return (
+                <line
+                  key={i}
+                  x1="60"
+                  y1={major ? 14 : 17}
+                  x2="60"
+                  y2={major ? 24 : 22}
+                  transform={`rotate(${deg} 60 60)`}
+                  className={major ? 'crest-tick major' : 'crest-tick'}
+                />
+              );
+            })}
+            <circle cx="60" cy="60" r="30" className="crest-orbit" />
+          </svg>
+          <span className="crest-hand h" />
+          <span className="crest-hand m" />
+          <span className="crest-pivot" />
+        </div>
+
+        <h1 className="brand-title">시간에 갇힌 자</h1>
+        <p className="brand-sub">12시간의 시계로 3칸을 완성하는 전략 퍼즐</p>
+
+        {totalGames > 0 && !picking && (
+          <div className="stats-strip" aria-label="AI 대결 전적">
+            <div>
+              <span>승률</span>
+              <strong>{winRate}%</strong>
+            </div>
+            <i aria-hidden />
+            <div>
+              <span>전적</span>
+              <strong>
+                {stats.wins}승 {stats.losses}패
+              </strong>
+            </div>
+            <i aria-hidden />
+            <div>
+              <span>최단 승리</span>
+              <strong>{stats.fastestWin ? `${stats.fastestWin}수` : '—'}</strong>
+            </div>
+          </div>
+        )}
+
+        {!picking ? (
+          <div className="menu">
+            <button
+              type="button"
+              id="btn-mode-practice"
+              className="menu-btn primary"
+              onClick={() => {
+                playCardSelect();
+                setPicking(true);
+              }}
+            >
+              <span className="menu-icon">
+                <IconCpu size={20} />
+              </span>
+              <span className="menu-copy">
+                <strong>AI 대결</strong>
+                <small>초보부터 초고수까지 4단계 두뇌전</small>
+              </span>
             </button>
-          ))}
-          <button type="button" className="ghost" onClick={() => setPicking(false)}>
-            ← 뒤로
-          </button>
-        </div>
-      )}
 
-      <details className="rules">
-        <summary>게임 규칙</summary>
-        <ul>
-          <li>카드를 고르고 칸을 누르면, 그 칸의 숫자에 카드 숫자가 <b>시계처럼</b> 더해집니다. (9 + 5 = 2)</li>
-          <li>가로·세로·대각선 3칸이 <b>같은 숫자</b>이거나 <b>연속 숫자</b>(3·4·5, 8·7·6)가 되면 승리. 12→1은 연속이 아닙니다.</li>
-          <li>사용한 카드는 새 카드로 바뀝니다. 한 턴은 60초, 시간이 지나면 자동으로 둡니다.</li>
-          <li>한 칸에만 계속 쌓으면 시간이 뒤틀려 빈칸에 숫자가 생깁니다.</li>
-        </ul>
-      </details>
+            <button
+              type="button"
+              id="btn-mode-local"
+              className="menu-btn"
+              onClick={() => {
+                playCardSelect();
+                onLocal();
+              }}
+            >
+              <span className="menu-icon">
+                <IconUsers size={20} />
+              </span>
+              <span className="menu-copy">
+                <strong>둘이서 한 폰으로</strong>
+                <small>양방향 숫자판으로 마주 보고 1:1</small>
+              </span>
+            </button>
+
+            <div className="utility-row">
+              <button
+                type="button"
+                id="btn-open-skins"
+                className="utility-btn"
+                onClick={() => {
+                  playCardSelect();
+                  onOpenSkins();
+                }}
+              >
+                <IconPalette size={16} />
+                <span>스킨 공방</span>
+                <em className="count-pill">
+                  {ownedSkinsCount}/{totalSkinsCount}
+                </em>
+              </button>
+              <button
+                type="button"
+                id="btn-open-rules"
+                className="utility-btn"
+                onClick={() => {
+                  playCardSelect();
+                  onOpenRules();
+                }}
+              >
+                <IconHelp size={16} />
+                <span>규칙 가이드</span>
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="menu difficulty-menu">
+            <div className="menu-section-head">
+              <button
+                type="button"
+                className="text-back"
+                onClick={() => {
+                  playCardSelect();
+                  setPicking(false);
+                }}
+              >
+                <IconArrowLeft size={16} />
+                <span>뒤로</span>
+              </button>
+              <span className="section-label">난이도 선택</span>
+            </div>
+
+            {DIFFICULTIES.map((d) => {
+              const clears = stats.cleared[d.id] ?? 0;
+              const dots = TIER_DOTS[d.id];
+              return (
+                <button
+                  type="button"
+                  key={d.id}
+                  id={`btn-diff-${d.id}`}
+                  className={cls('menu-btn diff-btn', clears > 0 && 'cleared')}
+                  onClick={() => {
+                    playCardSelect();
+                    onPractice(d.id);
+                  }}
+                >
+                  <span className="menu-copy">
+                    <span className="diff-title-row">
+                      <strong>{d.label}</strong>
+                      <span className="tier-pips" aria-label={`난이도 ${dots}단계`}>
+                        {[1, 2, 3, 4].map((n) => (
+                          <i key={n} className={n <= dots ? 'on' : ''} />
+                        ))}
+                      </span>
+                    </span>
+                    <small>{d.desc}</small>
+                  </span>
+                  {clears > 0 && (
+                    <span className="clear-badge" title={`${clears}회 승리`}>
+                      <IconCheck size={13} />
+                      <span>{clears}승</span>
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {stats.cleared.master > 0 && !picking && (
+          <p className="master-seal">
+            <IconTrophy size={14} /> 초고수 격파 · 시간의 주인 달성
+          </p>
+        )}
+      </div>
     </main>
   );
 }

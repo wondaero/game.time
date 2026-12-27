@@ -1,17 +1,27 @@
-import { DEFAULT_LOADOUT, allSkins } from './registry';
-import type { Loadout, SkinStore } from './types';
+import { getUnlockedSkinIds, loadStats } from '../storage/stats';
+import { DEFAULT_LOADOUT, getSkin } from './registry';
+import { SKIN_SLOTS, type Loadout, type SkinStore } from './types';
 
 const KEY = 'game-time.loadout';
 
-/** 임시 저장소: 기본 스킨은 모두 보유, 장착 정보만 localStorage. (Supabase 연동 시 교체) */
 export const localSkinStore: SkinStore = {
   async getOwned() {
-    return allSkins().filter((s) => s.rarity === 'common').map((s) => s.id);
+    return [...getUnlockedSkinIds(loadStats())];
   },
   async getLoadout() {
     try {
       const raw = localStorage.getItem(KEY);
-      return raw ? { ...DEFAULT_LOADOUT, ...JSON.parse(raw) } : DEFAULT_LOADOUT;
+      if (!raw) return DEFAULT_LOADOUT;
+      const parsed = JSON.parse(raw) as Partial<Loadout>;
+      const owned = getUnlockedSkinIds(loadStats());
+      const out = { ...DEFAULT_LOADOUT };
+      for (const slot of SKIN_SLOTS) {
+        const candidate = parsed[slot];
+        if (candidate && owned.has(candidate)) {
+          out[slot] = getSkin(slot, candidate).id;
+        }
+      }
+      return out;
     } catch {
       return DEFAULT_LOADOUT;
     }

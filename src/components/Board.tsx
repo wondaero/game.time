@@ -1,4 +1,4 @@
-import type { GameState } from '../game/engine';
+import { addClock, SIZE, type GameState } from '../game/engine';
 import { cls } from '../util';
 import { Tile } from './Tile';
 
@@ -6,6 +6,9 @@ interface Props {
   state: GameState;
   interactive: boolean;
   armed: boolean;
+  /** 선택된 카드의 숫자 (미리보기 옵션용) */
+  armedCardValue?: number | null;
+  showPreview?: boolean;
   onTile: (idx: number) => void;
   /** AI 가 보고 있는 칸 */
   glance?: number | null;
@@ -18,33 +21,98 @@ interface Props {
   corners?: boolean;
 }
 
-export function Board({ state, interactive, armed, onTile, glance = null, aiming = false, placeFx = ['', ''], winFx = '', corners = false }: Props) {
+/** 5x5 그리드 타일 인덱스의 SVG(0~100) 중심 좌표 */
+function tileCenter(idx: number): [number, number] {
+  const pad = 2.2;
+  const span = 100 - pad * 2;
+  const r = Math.floor(idx / SIZE);
+  const c = idx % SIZE;
+  return [pad + ((c + 0.5) / SIZE) * span, pad + ((r + 0.5) / SIZE) * span];
+}
+
+export function Board({
+  state,
+  interactive,
+  armed,
+  armedCardValue = null,
+  showPreview = false,
+  onTile,
+  glance = null,
+  aiming = false,
+  placeFx = ['', ''],
+  winFx = '',
+  corners = false,
+}: Props) {
   const winSet = new Set(state.winLines.flat());
   const placed = new Map(state.placements.map((p) => [p.tileIdx, p]));
+  const canPreview = showPreview && armed && armedCardValue !== null;
 
   return (
     <div className="board-wrap">
       <div className="bezel">
-      <div className={cls('board', armed && 'armed', state.winner !== null && 'over', winFx, corners && 'corners', corners && state.winner === null && `turn-${state.turn}`)}>
-        {state.board.map((v, i) => {
-          const p = placed.get(i);
-          return (
-            <Tile
-              key={i}
-              index={i}
-              value={v}
-              pulse={p ? { key: state.seq, added: p.added, system: p.by === 'system', by: p.by, fx: p.by === 'system' ? 'fx-place-pop' : placeFx[p.by] } : null}
-              win={winSet.has(i)}
-              corners={corners}
-              look={glance === i ? (aiming ? 'aim' : 'glance') : null}
-              disabled={!interactive}
-              onClick={() => onTile(i)}
-            />
-          );
-        })}
-      </div>
+        {/* 베젤 외곽 12/3/6/9 시계 눈금 (판 바깥 장식) */}
+        <span className="bezel-mark m12" aria-hidden />
+        <span className="bezel-mark m3" aria-hidden />
+        <span className="bezel-mark m6" aria-hidden />
+        <span className="bezel-mark m9" aria-hidden />
+
+        <div
+          className={cls(
+            'board',
+            armed && 'armed',
+            (state.winner !== null || state.draw) && 'over',
+            winFx,
+            corners && 'corners',
+            corners && state.winner === null && !state.draw && `turn-${state.turn}`,
+          )}
+        >
+          {state.board.map((v, i) => {
+            const p = placed.get(i);
+            const previewValue = canPreview ? addClock(v, armedCardValue!) : null;
+            return (
+              <Tile
+                key={i}
+                index={i}
+                value={v}
+                pulse={
+                  p
+                    ? {
+                        key: state.seq,
+                        prevValue: p.prevValue,
+                        added: p.added,
+                        system: p.by === 'system',
+                        by: p.by,
+                        fx: p.by === 'system' ? 'fx-place-warp' : placeFx[p.by],
+                      }
+                    : null
+                }
+                win={winSet.has(i)}
+                corners={corners}
+                previewValue={previewValue}
+                look={glance === i ? (aiming ? 'aim' : 'glance') : null}
+                disabled={!interactive}
+                onClick={() => onTile(i)}
+              />
+            );
+          })}
+
+          {/* 승리 3칸을 관통하는 SVG 황금 라인 */}
+          {state.winLines.length > 0 && (
+            <svg className="win-lines-svg" viewBox="0 0 100 100" aria-hidden>
+              {state.winLines.map((line, idx) => {
+                const [x1, y1] = tileCenter(line[0]);
+                const [x2, y2] = tileCenter(line[line.length - 1]);
+                return (
+                  <g key={idx}>
+                    <line x1={x1} y1={y1} x2={x2} y2={y2} className="win-beam-glow" />
+                    <line x1={x1} y1={y1} x2={x2} y2={y2} className="win-beam" />
+                  </g>
+                );
+              })}
+            </svg>
+          )}
+        </div>
       </div>
     </div>
   );
 }
-

@@ -3,6 +3,7 @@ import { cls } from '../util';
 
 export interface Pulse {
   key: number;
+  prevValue: Cell;
   added: number;
   system: boolean;
   /** 놓은 사람의 place 스킨 클래스 */
@@ -17,31 +18,48 @@ interface Props {
   pulse: Pulse | null;
   win: boolean;
   look: 'glance' | 'aim' | null;
+  /** 초보자 옵션 ON + 카드 선택 시 결과 숫자 미리보기 */
+  previewValue: number | null;
   /** 2인 모드: 트럼프 카드식 양방향 숫자 */
   corners: boolean;
   disabled: boolean;
   onClick: () => void;
 }
 
-export function Tile({ index, value, pulse, win, look, corners, disabled, onClick }: Props) {
-  /** 거꾸로 보면 헷갈리는 숫자 (우노 카드처럼 밑줄) */
+export function Tile({ index, value, pulse, win, look, previewValue, corners, disabled, onClick }: Props) {
+  /** 거꾸로 보면 헷갈리는 숫자 (6·9 밑줄) */
   const amb = value === 6 || value === 9;
+  const isLastMove = pulse !== null;
+
   return (
     <button
       type="button"
-      className={cls('tile', value !== null && 'filled', win && 'win', pulse?.system && 'system', pulse && !pulse.system && `by-${pulse.by}`, pulse?.fx, look)}
+      className={cls(
+        'tile',
+        value !== null && 'filled',
+        win && 'win',
+        isLastMove && 'last-move',
+        pulse?.system && 'system',
+        pulse && !pulse.system && `by-${pulse.by}`,
+        pulse?.fx,
+        look,
+        previewValue !== null && 'has-preview',
+      )}
       disabled={disabled}
       onClick={onClick}
-      aria-label={`${Math.floor(index / 5) + 1}행 ${(index % 5) + 1}열: ${value ?? '빈칸'}`}
+      aria-label={`${Math.floor(index / 5) + 1}행 ${(index % 5) + 1}열: ${value ?? '빈칸'}${previewValue !== null ? `, 놓으면 ${previewValue}` : ''}`}
     >
       {corners ? (
-        /* 트럼프 카드식: 왼쪽 위(아래 플레이어용) + 오른쪽 아래 180°(위 플레이어용), 가운데는 비움(스킨 장식 자리) */
         <>
           <span className="corner tl">
-            <span key={pulse?.key ?? 'n'} className={cls('num', pulse && 'pop', amb && 'amb')}>{value ?? ''}</span>
+            <span key={pulse?.key ?? 'n'} className={cls('num', pulse && 'pop', amb && 'amb')}>
+              {value ?? ''}
+            </span>
           </span>
           <span className="corner br">
-            <span key={pulse?.key ?? 'n'} className={cls('num', pulse && 'pop', amb && 'amb')}>{value ?? ''}</span>
+            <span key={pulse?.key ?? 'n'} className={cls('num', pulse && 'pop', amb && 'amb')}>
+              {value ?? ''}
+            </span>
           </span>
         </>
       ) : (
@@ -49,9 +67,27 @@ export function Tile({ index, value, pulse, win, look, corners, disabled, onClic
           {value ?? ''}
         </span>
       )}
+
+      {/* 직전 수 영구 마커 (애니메이션 종료 후에도 마지막 착수 위치 유지) */}
+      {isLastMove && !win && (
+        <span className={cls('last-pip', pulse.system ? 'system' : `by-${pulse.by}`)} aria-hidden />
+      )}
+
+      {/* 방금 더해진 값 플로팅 표시 */}
       {pulse && (
-        <span key={`f${pulse.key}`} className="float">
-          +{pulse.added}
+        <span
+          key={`f${pulse.key}`}
+          className={cls('float', corners && pulse.by === 1 && 'float-flipped')}
+          aria-hidden
+        >
+          {pulse.system ? '✦' : `+${pulse.added}`}
+        </span>
+      )}
+
+      {/* 초보자용 시계 합산 미리보기 */}
+      {previewValue !== null && !win && (
+        <span className="tile-preview" aria-hidden>
+          →{previewValue}
         </span>
       )}
     </button>

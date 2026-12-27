@@ -14,7 +14,7 @@
  *  정방향 = 왼→오, 위→아래로 읽을 때 1씩 커짐 (123). 역방향 = 작아짐 (321).
  */
 import {
-  HAND_SIZE, LINES_BY_TILE, MAX_NUM, SIZE, TILE_COUNT,
+  LINES_BY_TILE, MAX_NUM, SIZE, TILE_COUNT,
   addClock, other, pick,
   type Cell, type GameState, type Move, type Rng,
 } from './engine';
@@ -151,9 +151,9 @@ interface Candidate {
 function enumerate(board: readonly Cell[], hand: readonly number[], v: Vision): Candidate[] {
   const out: Candidate[] = [];
   const seen = new Set<number>();
-  for (let cardIdx = 0; cardIdx < HAND_SIZE; cardIdx++) {
+  for (let cardIdx = 0; cardIdx < hand.length; cardIdx++) {
     const card = hand[cardIdx];
-    if (seen.has(card)) continue;
+    if (card === undefined || seen.has(card)) continue;
     seen.add(card);
     const kept = hand.filter((_, i) => i !== cardIdx);
     for (let tileIdx = 0; tileIdx < TILE_COUNT; tileIdx++) {

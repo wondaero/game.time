@@ -1,0 +1,149 @@
+/**
+ * Web Audio API 기반 절차적 시계 사운드 엔진 (외부 오디오 에셋 0개).
+ * 모든 소리는 사용자 상호작용 이후 지연 초기화된 AudioContext에서 합성된다.
+ */
+
+let ctx: AudioContext | null = null;
+let muted = false;
+
+function getCtx(): AudioContext | null {
+  if (muted || typeof window === 'undefined') return null;
+  if (!ctx) {
+    const AC = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AC) return null;
+    try {
+      ctx = new AC();
+    } catch {
+      return null;
+    }
+  }
+  if (ctx.state === 'suspended') {
+    ctx.resume().catch(() => {});
+  }
+  return ctx;
+}
+
+export function setMuted(next: boolean) {
+  muted = next;
+}
+
+export function isMuted() {
+  return muted;
+}
+
+function tone(
+  ac: AudioContext,
+  freq: number,
+  startOffset: number,
+  duration: number,
+  gainPeak: number,
+  type: OscillatorType = 'sine',
+  freqEnd?: number,
+) {
+  const now = ac.currentTime + startOffset;
+  const osc = ac.createOscillator();
+  const gain = ac.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, now);
+  if (freqEnd !== undefined) {
+    osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), now + duration);
+  }
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(gainPeak, now + 0.012);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+  osc.connect(gain);
+  gain.connect(ac.destination);
+  osc.start(now);
+  osc.stop(now + duration + 0.02);
+}
+
+/** 기계식 탈진기 클릭 (카드 선택) */
+export function playCardSelect() {
+  const ac = getCtx();
+  if (!ac) return;
+  tone(ac, 980, 0, 0.055, 0.07, 'triangle', 620);
+  tone(ac, 1960, 0, 0.03, 0.03, 'sine');
+}
+
+export function playCardDeselect() {
+  const ac = getCtx();
+  if (!ac) return;
+  tone(ac, 620, 0, 0.045, 0.05, 'triangle', 420);
+}
+
+/** 1~12 시계 숫자에 대응하는 맑은 차임 */
+const CLOCK_SCALE = [
+  261.63, 293.66, 329.63, 349.23, 392.0, 440.0,
+  493.88, 523.25, 587.33, 659.25, 698.46, 783.99,
+];
+
+export function playPlace(value: number, isSecondPlayer: boolean) {
+  const ac = getCtx();
+  if (!ac) return;
+  const base = CLOCK_SCALE[((value - 1) % 12 + 12) % 12] ?? 440;
+  const root = isSecondPlayer ? base * 1.122 : base; // 2P/AI는 미세하게 밝은 톤
+  tone(ac, root, 0, 0.24, 0.09, 'sine');
+  tone(ac, root * 2, 0.005, 0.14, 0.035, 'triangle');
+  tone(ac, 180, 0, 0.04, 0.05, 'triangle', 90);
+}
+
+/** 시간 뒤틀림 (시스템 강제 배치) */
+export function playWarp() {
+  const ac = getCtx();
+  if (!ac) return;
+  tone(ac, 420, 0, 0.36, 0.08, 'sawtooth', 145);
+  tone(ac, 280, 0.06, 0.32, 0.07, 'triangle', 110);
+}
+
+/** 카운트다운 초침 */
+export function playTick(urgent: boolean) {
+  const ac = getCtx();
+  if (!ac) return;
+  tone(ac, urgent ? 1320 : 880, 0, 0.035, urgent ? 0.055 : 0.03, 'triangle', urgent ? 880 : 640);
+}
+
+/** 시간 초과 경고 */
+export function playTimeout() {
+  const ac = getCtx();
+  if (!ac) return;
+  tone(ac, 440, 0, 0.14, 0.08, 'square', 330);
+  tone(ac, 330, 0.12, 0.2, 0.07, 'square', 220);
+}
+
+/** 승리 차임 */
+export function playWin() {
+  const ac = getCtx();
+  if (!ac) return;
+  const notes = [523.25, 659.25, 783.99, 987.77, 1046.5];
+  notes.forEach((n, idx) => {
+    tone(ac, n, idx * 0.075, 0.45, 0.08, 'sine');
+    tone(ac, n * 2, idx * 0.075, 0.22, 0.025, 'triangle');
+  });
+}
+
+/** 패배 화음 */
+export function playLose() {
+  const ac = getCtx();
+  if (!ac) return;
+  const notes = [392.0, 349.23, 311.13, 261.63];
+  notes.forEach((n, idx) => {
+    tone(ac, n, idx * 0.11, 0.4, 0.07, 'triangle');
+  });
+}
+
+/** 무승부 */
+export function playDraw() {
+  const ac = getCtx();
+  if (!ac) return;
+  tone(ac, 440, 0, 0.25, 0.07, 'sine');
+  tone(ac, 493.88, 0.14, 0.32, 0.07, 'sine');
+}
+
+/** 스킨 해금 */
+export function playUnlock() {
+  const ac = getCtx();
+  if (!ac) return;
+  [659.25, 880, 1174.66, 1318.51].forEach((n, i) => {
+    tone(ac, n, i * 0.06, 0.32, 0.06, 'sine');
+  });
+}

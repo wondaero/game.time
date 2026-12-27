@@ -10,33 +10,51 @@ interface Props {
   onSelect: (idx: number) => void;
   timerRunning: boolean;
   turnStartedAt: number;
+  turnDuration: number;
   flipped?: boolean;
   status?: string;
-  result?: 'win' | 'lose' | null;
+  result?: 'win' | 'lose' | 'draw' | null;
   /** 0 = 1P(호박색), 1 = 2P/AI(청록) */
   seat: 0 | 1;
 }
 
 export function PlayerPanel(p: Props) {
   return (
-    <section className={cls('panel', `p${p.seat}`, p.active && 'active', p.flipped && 'flipped', p.result)}>
-      <header>
-        <h2>{p.player.name}</h2>
-        {p.status && <span className="status">{p.status}</span>}
-        <TimerBar startedAt={p.turnStartedAt} running={p.timerRunning} />
+    <section
+      className={cls('panel', `p${p.seat}`, p.active && 'active', p.flipped && 'flipped', p.result)}
+      aria-label={p.player.name}
+    >
+      <header className="panel-head">
+        <div className="panel-id">
+          <span className="seat-dot" aria-hidden />
+          <h2>{p.player.name}</h2>
+          {p.status && <span className="status-chip">{p.status}</span>}
+        </div>
+        <TimerBar startedAt={p.turnStartedAt} running={p.timerRunning} duration={p.turnDuration} />
       </header>
-      <div className="hand">
-        {p.player.hand.map((n, i) => (
-          <button
-            type="button"
-            key={`${i}:${n}`}
-            className={cls('card', p.active && p.selected === i && 'selected')}
-            disabled={!p.controllable}
-            onClick={() => p.onSelect(i)}
-          >
-            {n}
-          </button>
-        ))}
+      <div className="hand" role="group" aria-label={`${p.player.name} 카드`}>
+        {p.player.hand.map((n, i) => {
+          const cardKey = p.player.handIds?.[i] ?? `${i}:${n}`;
+          const isSelected = p.active && p.selected === i;
+          return (
+            <button
+              type="button"
+              key={cardKey}
+              className={cls('card', isSelected && 'selected')}
+              disabled={!p.controllable}
+              aria-pressed={isSelected}
+              aria-label={`카드 ${i + 1}: 숫자 ${n}`}
+              onClick={() => p.onSelect(i)}
+            >
+              <span className="card-corner tl" aria-hidden>{n}</span>
+              <span className="card-value">{n}</span>
+              <span className="card-corner br" aria-hidden>{n}</span>
+              {p.controllable && !p.flipped && (
+                <kbd className="card-key" aria-hidden>{i + 1}</kbd>
+              )}
+            </button>
+          );
+        })}
       </div>
     </section>
   );

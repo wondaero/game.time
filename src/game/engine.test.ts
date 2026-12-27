@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  LINES, addClock, applyMove, createGame, forcedPlacement, isWinningTriple, winLinesAt,
+  LINES, MAX_MOVES, addClock, applyMove, createGame, describeWinLine, forcedPlacement, isWinningTriple, winLinesAt,
   type Cell, type GameState, type PlayerId, type Rng,
 } from './engine';
 import { FULL_VISION, chooseMove, seesWin, type Difficulty, type Vision } from './ai';
@@ -32,26 +32,53 @@ describe('engine', () => {
     expect(isWinningTriple(3, null, 3)).toBe(false);
   });
 
-  it('대각선 / 여러 줄 동시 승리 모두 감지', () => {
+  it('대각선 / 여러 줄 동시 승리 모두 감지 및 요약', () => {
     const b = emptyBoard();
     b[0] = 5; b[6] = 6; b[12] = 7; // ↘ 대각
     b[10] = 7; b[11] = 7;          // 가로
-    expect(winLinesAt(b, 12)).toHaveLength(2);
+    const lines = winLinesAt(b, 12);
+    expect(lines).toHaveLength(2);
+    expect(describeWinLine(b, [0, 6, 12])).toEqual({ kind: 'asc', values: [5, 6, 7] });
+    expect(describeWinLine(b, [10, 11, 12])).toEqual({ kind: 'same', values: [7, 7, 7] });
   });
 
-  it('applyMove: 카드 교체, 턴 전환, 승리', () => {
+  it('applyMove: 카드 교체, 고유 handId 갱신, 턴 전환, 승리', () => {
     const rng = seeded(1);
     let s: GameState = createGame(['a', 'b'], rng, 0);
-    s = { ...s, players: [{ name: 'a', hand: [4, 4, 4] }, { name: 'b', hand: [4, 4, 4] }] };
-    s = applyMove(s, { cardIdx: 0, tileIdx: 0 }, rng);
+    const prevId = s.players[0].handIds[0];
+    s = {
+      ...s,
+      players: [
+        { ...s.players[0], hand: [4, 4, 4] },
+        { ...s.players[1], hand: [4, 4, 4] },
+      ],
+    };
+    // 같은 숫자(4)가 다시 뽑혀도 handIds[0] 는 반드시 새로 부여됨
+    const fixed4: Rng = () => 0.3; // floor(0.3 * 12) + 1 = 4
+    s = applyMove(s, { cardIdx: 0, tileIdx: 0 }, fixed4);
     expect(s.turn).toBe(1);
     expect(s.board[0]).toBe(4);
+    expect(s.players[0].hand[0]).toBe(4);
+    expect(s.players[0].handIds[0]).not.toBe(prevId);
+    expect(s.placements[0].prevValue).toBeNull();
+
     s = applyMove(s, { cardIdx: 1, tileIdx: 1 }, rng);
-    s = { ...s, players: [{ name: 'a', hand: [4, 1, 1] }, s.players[1]] };
+    s = { ...s, players: [{ ...s.players[0], hand: [4, 1, 1] }, s.players[1]] };
     s = applyMove(s, { cardIdx: 0, tileIdx: 2 }, rng);
     expect(s.winner).toBe(0);
+    expect(s.draw).toBe(false);
     expect(s.winLines).toEqual([[0, 1, 2]]);
     expect(applyMove(s, { cardIdx: 0, tileIdx: 5 }, rng)).toBe(s); // 종료 후 무시
+  });
+
+  it('최대 수(MAX_MOVES) 도달 시 무승부 처리', () => {
+    const rng = seeded(9);
+    const base = createGame(['a', 'b'], rng, 0);
+    const s: GameState = { ...base, moveCount: MAX_MOVES - 1 };
+    const next = applyMove(s, { cardIdx: 0, tileIdx: 12 }, rng);
+    expect(next.winner).toBeNull();
+    expect(next.draw).toBe(true);
+    expect(applyMove(next, { cardIdx: 0, tileIdx: 0 }, rng)).toBe(next);
   });
 
   it('정체 시 강제 배치는 절대 승리를 만들지 않음', () => {
@@ -105,8 +132,25 @@ describe('ai 시야', () => {
     const base = createGame(['a', 'b'], rng, 0);
     const board = emptyBoard();
     board[0] = 3; board[6] = 2; // ↘ 대각 역방향: 12번에 1 → 321
-    const s: GameState = { ...base, board, players: [{ name: 'a', hand: [9, 1, 9] }, { name: 'b', hand: [4, 4, 4] }] };
+    const s: GameState = {
+      ...base,
+      board,
+      players: [
+        { ...base.players[0], hand: [9, 1, 9] },
+        { ...base.players[1], hand: [4, 4, 4] },
+      ],
+    };
     for (let i = 0; i < 20; i++) expect(applyMove(s, chooseMove(s, 'master', rng), rng).winner).toBe(0);
+  });
+
+  it('초고수는 깊은 탐색 중 보드를 NaN으로 오염시키지 않는다', () => {
+    const rng = seeded(42);
+    let s = createGame(['a', 'b'], rng, 0);
+    for (let i = 0; i < 6 && s.winner === null; i++) {
+      const m = chooseMove(s, 'master', rng);
+      s = applyMove(s, m, rng);
+      expect(s.board.every((c) => c === null || (Number.isInteger(c) && c >= 1 && c <= 12))).toBe(true);
+    }
   });
 });
 
