@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { addClock, SIZE, type GameState } from '../game/engine';
 import { PLACE_SKINS, SYSTEM_WARP_EFFECT } from '../skins/effects';
 import type { Skin } from '../skins/types';
@@ -29,6 +30,15 @@ interface Props {
 
 const DEFAULT_PLACE_SKIN = PLACE_SKINS[0];
 
+/** 승리 타일 1칸당 폭발하는 12개 파티클 궤적 (3칸 완성 시 36개 버스트) */
+const WIN_BURST_VECTORS = Array.from({ length: 12 }, (_, i) => ({
+  angle: i * 30 + ((i * 19) % 13) - 6,
+  dist: 58 + ((i * 27) % 44),
+  delay: (i % 4) * 45,
+  scale: 0.72 + ((i * 17) % 4) * 0.16,
+  shape: i % 3 === 0 ? 'star' : i % 3 === 1 ? 'spark' : 'dot',
+}));
+
 /** 5x5 그리드 타일 인덱스의 SVG(0~100) 중심 좌표 */
 function tileCenter(idx: number): [number, number] {
   const pad = 2.2;
@@ -53,7 +63,8 @@ export function Board({
   winFx = '',
   corners = false,
 }: Props) {
-  const winSet = new Set(state.winLines.flat());
+  const winTiles = Array.from(new Set(state.winLines.flat()));
+  const winSet = new Set(winTiles);
   const placed = new Map(state.placements.map((p) => [p.tileIdx, p]));
   const canPreview = showPreview && armed && armedCardValue !== null;
 
@@ -122,6 +133,38 @@ export function Board({
                 );
               })}
             </svg>
+          )}
+
+          {/* 승리 3칸 클라이맥스 황금 파티클 버스트 */}
+          {winTiles.length > 0 && (
+            <div key={`wp-${state.seq}`} className={cls('win-particles-layer', climax && 'climax')} aria-hidden>
+              {winTiles.map((tileIdx, order) => {
+                const [cx, cy] = tileCenter(tileIdx);
+                const waveDelay = order * 110;
+                return (
+                  <span
+                    key={tileIdx}
+                    className="win-burst-origin"
+                    style={{ left: `${cx}%`, top: `${cy}%` }}
+                  >
+                    {WIN_BURST_VECTORS.map((v, k) => (
+                      <i
+                        key={k}
+                        className={cls('win-p', v.shape, k % 2 === 0 && 'alt')}
+                        style={
+                          {
+                            '--wa': `${v.angle}deg`,
+                            '--wd': `${v.dist}px`,
+                            '--wdelay': `${waveDelay + v.delay}ms`,
+                            '--ws': v.scale,
+                          } as CSSProperties
+                        }
+                      />
+                    ))}
+                  </span>
+                );
+              })}
+            </div>
           )}
         </div>
       </div>

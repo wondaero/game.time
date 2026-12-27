@@ -3,12 +3,15 @@ import {
   playFlapSound,
   playMergeSound,
   playPlace,
+  playSparkSound,
   playStampSound,
+  playStardustSound,
 } from '../../audio/sound';
 import type { Skin } from '../types';
 import { PopEffect, RippleEffect, StampEffect, SystemWarpEffect } from './BasicEffects';
 import { ClockworkEffect } from './ClockworkEffect';
 import { MergeEffect } from './MergeEffect';
+import { SparkBurstEffect, StardustEffect } from './ParticleEffects';
 import { SplitFlapEffect } from './SplitFlapEffect';
 
 /**
@@ -42,6 +45,32 @@ export const PLACE_SKINS: Skin[] = [
     replacesNumber: true,
     Effect: PopEffect,
     playSound: playPlace,
+  },
+  {
+    id: 'place.spark',
+    slot: 'place',
+    name: '불꽃 스파크',
+    desc: '타일 중심에서 금빛 불꽃 파편 16개가 고속 방사형으로 폭발',
+    rarity: 'epic',
+    unlockHint: '중급 AI 1승 달성',
+    className: 'fx-place-spark',
+    durationMs: 560,
+    replacesNumber: true,
+    Effect: SparkBurstEffect,
+    playSound: playSparkSound,
+  },
+  {
+    id: 'place.stardust',
+    slot: 'place',
+    name: '별가루 산개',
+    desc: '반짝이는 별빛 입자 14개가 회전하며 우아하게 흩어짐',
+    rarity: 'legendary',
+    unlockHint: '초고수 AI 1승 달성',
+    className: 'fx-place-stardust',
+    durationMs: 600,
+    replacesNumber: true,
+    Effect: StardustEffect,
+    playSound: playStardustSound,
   },
   {
     id: 'place.flap',

@@ -129,6 +129,30 @@ export function playStampSound(value: number, isSecondPlayer: boolean) {
   tone(ac, isSecondPlayer ? base * 1.12 : base, 0.06, 0.3, 0.075, 'sine');
 }
 
+/** 불꽃 스파크: 날카로운 금속 점화 + 파치직 스파크 */
+export function playSparkSound(value: number, isSecondPlayer: boolean) {
+  const ac = getCtx();
+  if (!ac) return;
+  const base = CLOCK_SCALE[((value - 1) % 12 + 12) % 12] ?? 440;
+  const root = isSecondPlayer ? base * 1.12 : base;
+  tone(ac, 2400, 0, 0.045, 0.055, 'sawtooth', 920);
+  tone(ac, 3100, 0.03, 0.04, 0.04, 'triangle', 1400);
+  tone(ac, 1950, 0.07, 0.05, 0.035, 'triangle', 880);
+  tone(ac, root, 0.015, 0.24, 0.085, 'sine');
+}
+
+/** 별가루 산개: 맑은 크리스탈 분산 차임 */
+export function playStardustSound(value: number, isSecondPlayer: boolean) {
+  const ac = getCtx();
+  if (!ac) return;
+  const base = CLOCK_SCALE[((value - 1) % 12 + 12) % 12] ?? 440;
+  const root = isSecondPlayer ? base * 1.12 : base;
+  tone(ac, root, 0, 0.28, 0.075, 'sine');
+  tone(ac, root * 1.5, 0.04, 0.24, 0.045, 'sine');
+  tone(ac, root * 2, 0.08, 0.22, 0.035, 'triangle');
+  tone(ac, root * 3, 0.12, 0.18, 0.022, 'sine');
+}
+
 /** 시간 뒤틀림 (시스템 강제 배치) */
 export function playWarp() {
   const ac = getCtx();

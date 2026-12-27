@@ -2960,6 +2960,188 @@ button:focus-visible {
   white-space: nowrap;
 }
 
+/* =========================================================================
+   PARTICLE EFFECTS (SparkBurst, Stardust, Winning Climax Burst)
+   GPU 가속 transform / opacity 전용 (모바일 60fps 보장)
+   ========================================================================= */
+
+.pfx-particles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: visible;
+}
+
+/* 8. SparkBurstEffect (place.spark — 불꽃 스파크) */
+.pfx-spark-core {
+  position: absolute;
+  width: 56%;
+  height: 56%;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff8dc 0%, var(--fx-c) 45%, transparent 72%);
+  animation: pfx-spark-core calc(0.4s * var(--fx-scale)) ease-out forwards;
+}
+.pfx-spark-bit {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 11px;
+  height: 2.6px;
+  margin: -1.3px 0 0 -5.5px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, #fff4cb 45%, var(--fx-c));
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: pfx-spark-fly calc(0.52s * var(--fx-scale)) cubic-bezier(0.12, 0.86, 0.28, 1) calc(var(--pdelay, 0ms) * var(--fx-scale)) forwards;
+}
+.pfx-spark-bit.alt {
+  width: 7px;
+  height: 2.2px;
+  margin: -1.1px 0 0 -3.5px;
+  background: linear-gradient(90deg, transparent, #fffbe8 55%, var(--gold));
+}
+@keyframes pfx-spark-core {
+  0% {
+    opacity: 0.95;
+    transform: scale(0.35);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.65);
+  }
+}
+@keyframes pfx-spark-fly {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--pa)) translateX(4px) scale(calc(var(--ps, 1) * 0.5));
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--pa)) translateX(var(--pd)) scale(calc(var(--ps, 1) * 0.25));
+  }
+}
+
+/* 9. StardustEffect (place.stardust — 별가루 산개) */
+.pfx-stardust-halo {
+  position: absolute;
+  inset: 10%;
+  border-radius: 50%;
+  border: 1.5px solid var(--gold);
+  animation: pfx-stardust-halo calc(0.58s * var(--fx-scale)) ease-out forwards;
+}
+.pfx-star-bit {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 11px;
+  height: 11px;
+  margin: -5.5px 0 0 -5.5px;
+  fill: var(--gold);
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: pfx-star-drift calc(0.6s * var(--fx-scale)) cubic-bezier(0.16, 0.85, 0.3, 1) calc(var(--pdelay, 0ms) * var(--fx-scale)) forwards;
+}
+.pfx-star-bit.alt {
+  fill: var(--fx-c);
+  width: 9px;
+  height: 9px;
+  margin: -4.5px 0 0 -4.5px;
+}
+@keyframes pfx-stardust-halo {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.45) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.42) rotate(45deg);
+  }
+}
+@keyframes pfx-star-drift {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--pa)) translateX(4px) rotate(0deg) scale(0.3);
+  }
+  26% {
+    opacity: 1;
+    transform: rotate(var(--pa)) translateX(calc(var(--pd) * 0.42)) rotate(65deg) scale(var(--ps, 1));
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--pa)) translateX(var(--pd)) rotate(160deg) scale(0.2);
+  }
+}
+
+/* 10. Winning 3-Tile Climax Particle Burst */
+.win-particles-layer {
+  --wp-scale: 1;
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  overflow: visible;
+}
+.win-particles-layer.climax {
+  --wp-scale: 1.65;
+}
+.win-burst-origin {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+.win-p {
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: win-p-burst calc(0.95s * var(--wp-scale)) cubic-bezier(0.14, 0.84, 0.26, 1) var(--wdelay, 0ms) forwards;
+}
+.win-p.spark {
+  width: 13px;
+  height: 3px;
+  margin: -1.5px 0 0 -6.5px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, #fff7d6 50%, var(--gold));
+}
+.win-p.star {
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  background: #fff6cf;
+  clip-path: polygon(50% 0%, 64% 36%, 100% 50%, 64% 64%, 50% 100%, 36% 64%, 0% 50%, 36% 36%);
+}
+.win-p.dot {
+  width: 5px;
+  height: 5px;
+  margin: -2.5px 0 0 -2.5px;
+  border-radius: 50%;
+  background: var(--gold);
+}
+.board.fx-win-prism .win-p.alt {
+  background: #78e3f2;
+}
+@keyframes win-p-burst {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--wa)) translateX(0px) scale(0.4);
+  }
+  18% {
+    opacity: 1;
+    transform: rotate(var(--wa)) translateX(calc(var(--wd) * 0.35)) scale(var(--ws, 1));
+  }
+  75% {
+    opacity: 0.88;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--wa)) translateX(var(--wd)) scale(0.18);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
