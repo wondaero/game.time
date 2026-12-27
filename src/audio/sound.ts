@@ -153,6 +153,46 @@ export function playStardustSound(value: number, isSecondPlayer: boolean) {
   tone(ac, root * 3, 0.12, 0.18, 0.022, 'sine');
 }
 
+/** 입자 재구성: 모래시계 입자 산개(필터드 노이즈) → 재결집 차임 */
+export function playMorphSound(value: number, isSecondPlayer: boolean) {
+  const ac = getCtx();
+  if (!ac) return;
+  const base = CLOCK_SCALE[((value - 1) % 12 + 12) % 12] ?? 440;
+  const root = isSecondPlayer ? base * 1.12 : base;
+
+  // 1단계: 미세 모래/입자 흩어짐 (밴드패스 노이즈)
+  const dur = 0.26;
+  const bufSize = Math.floor(ac.sampleRate * dur);
+  const buf = ac.createBuffer(1, bufSize, ac.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < bufSize; i++) {
+    data[i] = (Math.random() * 2 - 1) * (1 - i / bufSize);
+  }
+  const src = ac.createBufferSource();
+  src.buffer = buf;
+
+  const filter = ac.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.frequency.setValueAtTime(2400, ac.currentTime);
+  filter.frequency.exponentialRampToValueAtTime(950, ac.currentTime + dur);
+  filter.Q.value = 1.4;
+
+  const gain = ac.createGain();
+  gain.gain.setValueAtTime(0.0001, ac.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.055, ac.currentTime + 0.03);
+  gain.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + dur);
+
+  src.connect(filter);
+  filter.connect(gain);
+  gain.connect(ac.destination);
+  src.start(ac.currentTime);
+
+  // 2단계: 입자 재결집 + 안착 공명
+  tone(ac, root * 0.75, 0.18, 0.22, 0.045, 'sine', root);
+  tone(ac, root, 0.28, 0.32, 0.085, 'sine');
+  tone(ac, root * 2, 0.3, 0.18, 0.03, 'triangle');
+}
+
 /** 시간 뒤틀림 (시스템 강제 배치) */
 export function playWarp() {
   const ac = getCtx();

@@ -2,6 +2,7 @@ import {
   playClockworkSound,
   playFlapSound,
   playMergeSound,
+  playMorphSound,
   playPlace,
   playSparkSound,
   playStampSound,
@@ -12,6 +13,7 @@ import { PopEffect, RippleEffect, StampEffect, SystemWarpEffect } from './BasicE
 import { ClockworkEffect } from './ClockworkEffect';
 import { MergeEffect } from './MergeEffect';
 import { SparkBurstEffect, StardustEffect } from './ParticleEffects';
+import { ParticleMorphEffect } from './ParticleMorphEffect';
 import { SplitFlapEffect } from './SplitFlapEffect';
 
 /**
@@ -45,6 +47,19 @@ export const PLACE_SKINS: Skin[] = [
     replacesNumber: true,
     Effect: PopEffect,
     playSound: playPlace,
+  },
+  {
+    id: 'place.morph',
+    slot: 'place',
+    name: '입자 재구성',
+    desc: '이전 숫자가 입자로 흩어졌다가 다시 모여 새 숫자를 이룸',
+    rarity: 'legendary',
+    unlockHint: '초고수 AI 1승 달성',
+    className: 'fx-place-morph',
+    durationMs: 620,
+    replacesNumber: true,
+    Effect: ParticleMorphEffect,
+    playSound: playMorphSound,
   },
   {
     id: 'place.spark',

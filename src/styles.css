@@ -3142,6 +3142,25 @@ button:focus-visible {
   }
 }
 
+/* 11. ParticleMorphEffect (place.morph — 숫자 실루엣 입자 해체 → 재결집) */
+.pfx-morph {
+  overflow: visible;
+}
+.pfx-morph-canvas {
+  position: absolute;
+  width: 168%;
+  height: 168%;
+  left: -34%;
+  top: -34%;
+  z-index: 3;
+  pointer-events: none;
+}
+.pfx-morph-num {
+  position: relative;
+  z-index: 2;
+  opacity: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

@@ -85,6 +85,7 @@ export function getUnlockedSkinIds(stats: PlayerStats): Set<string> {
   if (stats.cleared.master >= 1) {
     unlocked.add('win.prism');
     unlocked.add('place.stardust');
+    unlocked.add('place.morph');
   }
   return unlocked;
 }
