@@ -74,14 +74,18 @@ export function GameScreen({
     [mode, onStatsUpdated],
   );
 
-  const g = useGame(mode, { turnMs: prefs.turnMs, onGameEnd: handleGameEnd });
-  const { state } = g;
-  const gameOver = isGameOver(state);
-
   const skin = useMemo(
     () => resolveSkinView(loadout, [loadout, local ? loadout : DEFAULT_LOADOUT]),
     [loadout, local],
   );
+
+  const g = useGame(mode, {
+    turnMs: prefs.turnMs,
+    placeSounds: [skin.placeSkin[0].playSound, skin.placeSkin[1].playSound],
+    onGameEnd: handleGameEnd,
+  });
+  const { state } = g;
+  const gameOver = isGameOver(state);
   const viewerLost = mode.kind === 'practice' && state.winner === 1;
 
   // 승리 시 슬로우모션 하이라이트(2.15초)를 충분히 감상한 뒤 결과 모달 노출
@@ -195,6 +199,7 @@ export function GameScreen({
         turnStartedAt={g.turnStartedAt}
         turnDuration={prefs.turnMs}
         flipped={local && id === 1}
+        cardSkin={skin.cardSkin[id]}
         status={statusFor(active, human)}
         result={
           !gameOver
@@ -316,7 +321,7 @@ export function GameScreen({
             aiming={g.ai.phase === 'aiming'}
             climaxAim={g.ai.climax}
             climax={inWinClimax}
-            placeFx={skin.placeFx}
+            placeSkin={skin.placeSkin}
             winFx={state.winner === null ? '' : skin.winFx(state.winner)}
             corners={local}
           />

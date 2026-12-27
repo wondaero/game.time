@@ -64,12 +64,16 @@ const namesFor = (mode: GameMode): [string, string] =>
 
 export interface UseGameOptions {
   turnMs: number;
+  placeSounds?: [
+    ((value: number, isSecondPlayer: boolean) => void) | undefined,
+    ((value: number, isSecondPlayer: boolean) => void) | undefined,
+  ];
   onGameEnd?: (finalState: GameState, history: GameState[]) => void;
 }
 
 /** 플레이어 0 = 아래(사람), 플레이어 1 = 위(AI 또는 맞은편 사람) */
 export function useGame(mode: GameMode, options: UseGameOptions) {
-  const { turnMs, onGameEnd } = options;
+  const { turnMs, placeSounds, onGameEnd } = options;
   const [initial] = useState<GameState>(() => createGame(namesFor(mode), rng));
   const [state, setState] = useState<GameState>(initial);
   const [history, setHistory] = useState<GameState[]>([initial]);
@@ -85,6 +89,8 @@ export function useGame(mode: GameMode, options: UseGameOptions) {
   const timers = useRef<Set<number>>(new Set());
   const onGameEndRef = useRef(onGameEnd);
   onGameEndRef.current = onGameEnd;
+  const placeSoundsRef = useRef(placeSounds);
+  placeSoundsRef.current = placeSounds;
   const endedSeqRef = useRef<number | null>(null);
 
   const isAI = useCallback((p: PlayerId) => mode.kind === 'practice' && p === 1, [mode.kind]);
@@ -140,8 +146,10 @@ export function useGame(mode: GameMode, options: UseGameOptions) {
       } else if (isWinClimax && playerPlacement) {
         // 마지막 결정타: 느린 황동 종 임팩트 공명
         playClimaxImpact(playerPlacement.value);
-      } else if (playerPlacement) {
-        playPlace(playerPlacement.value, playerPlacement.by === 1);
+      } else if (playerPlacement && playerPlacement.by !== 'system') {
+        const customSfx = placeSoundsRef.current?.[playerPlacement.by];
+        if (customSfx) customSfx(playerPlacement.value, playerPlacement.by === 1);
+        else playPlace(playerPlacement.value, playerPlacement.by === 1);
       }
 
       if (systemPlacement) {

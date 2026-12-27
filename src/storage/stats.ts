@@ -54,6 +54,7 @@ function saveStats(stats: PlayerStats) {
 
 export function getUnlockedSkinIds(stats: PlayerStats): Set<string> {
   const unlocked = new Set<string>([
+    'card.classic',
     'board.obsidian',
     'board.porcelain',
     'number.classic',
@@ -63,11 +64,23 @@ export function getUnlockedSkinIds(stats: PlayerStats): Set<string> {
     'win.gold',
     'lose.fade',
   ]);
-  if (stats.cleared.beginner >= 1) unlocked.add('board.emerald');
-  if (stats.cleared.intermediate >= 1) unlocked.add('board.copper');
-  if (stats.cleared.advanced >= 1 || stats.cleared.master >= 1) unlocked.add('board.celestial');
+  if (stats.cleared.beginner >= 1) {
+    unlocked.add('board.emerald');
+    unlocked.add('card.brass');
+    unlocked.add('place.flap');
+  }
+  if (stats.cleared.intermediate >= 1) {
+    unlocked.add('board.copper');
+    unlocked.add('card.ivory');
+    unlocked.add('place.clockwork');
+  }
+  if (stats.cleared.advanced >= 1 || stats.cleared.master >= 1) {
+    unlocked.add('board.celestial');
+    unlocked.add('card.clockwork');
+    unlocked.add('place.merge');
+  }
   if (stats.wins >= 3) unlocked.add('number.mono');
-  if (stats.wins >= 5) unlocked.add('place.flash');
+  if (stats.wins >= 5) unlocked.add('place.stamp');
   if (stats.cleared.master >= 1) unlocked.add('win.prism');
   return unlocked;
 }

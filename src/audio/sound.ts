@@ -87,6 +87,48 @@ export function playPlace(value: number, isSecondPlayer: boolean) {
   tone(ac, 180, 0, 0.04, 0.05, 'triangle', 90);
 }
 
+/** 스플릿-플랩 기계식 찰칵 전환음 */
+export function playFlapSound(value: number, isSecondPlayer: boolean) {
+  const ac = getCtx();
+  if (!ac) return;
+  const base = CLOCK_SCALE[((value - 1) % 12 + 12) % 12] ?? 440;
+  tone(ac, 1250, 0, 0.032, 0.065, 'square', 420);
+  tone(ac, 920, 0.14, 0.045, 0.075, 'triangle', 310);
+  tone(ac, isSecondPlayer ? base * 1.12 : base, 0.16, 0.16, 0.05, 'sine');
+}
+
+/** 시계침 회전 틱틱 + 안착 차임 */
+export function playClockworkSound(value: number, isSecondPlayer: boolean) {
+  const ac = getCtx();
+  if (!ac) return;
+  const base = CLOCK_SCALE[((value - 1) % 12 + 12) % 12] ?? 440;
+  tone(ac, 1480, 0, 0.025, 0.04, 'triangle', 980);
+  tone(ac, 1620, 0.09, 0.025, 0.045, 'triangle', 1040);
+  tone(ac, 1780, 0.18, 0.03, 0.05, 'triangle', 1120);
+  tone(ac, isSecondPlayer ? base * 1.12 : base, 0.28, 0.26, 0.085, 'sine');
+  tone(ac, (isSecondPlayer ? base * 1.12 : base) * 2, 0.29, 0.14, 0.03, 'triangle');
+}
+
+/** 숫자 충돌 합체 쉭-퍽 공명 */
+export function playMergeSound(value: number, isSecondPlayer: boolean) {
+  const ac = getCtx();
+  if (!ac) return;
+  const base = CLOCK_SCALE[((value - 1) % 12 + 12) % 12] ?? 440;
+  tone(ac, 260, 0, 0.16, 0.055, 'sine', 640);
+  tone(ac, 150, 0.16, 0.09, 0.09, 'triangle', 72);
+  tone(ac, isSecondPlayer ? base * 1.12 : base, 0.17, 0.28, 0.09, 'sine');
+}
+
+/** 황동 각인 묵직한 타격음 */
+export function playStampSound(value: number, isSecondPlayer: boolean) {
+  const ac = getCtx();
+  if (!ac) return;
+  const base = CLOCK_SCALE[((value - 1) % 12 + 12) % 12] ?? 440;
+  tone(ac, 130, 0.04, 0.14, 0.11, 'triangle', 58);
+  tone(ac, 2100, 0.05, 0.07, 0.04, 'sine', 1400);
+  tone(ac, isSecondPlayer ? base * 1.12 : base, 0.06, 0.3, 0.075, 'sine');
+}
+
 /** 시간 뒤틀림 (시스템 강제 배치) */
 export function playWarp() {
   const ac = getCtx();

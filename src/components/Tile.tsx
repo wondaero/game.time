@@ -1,4 +1,5 @@
 import type { Cell } from '../game/engine';
+import type { Skin } from '../skins/types';
 import { cls } from '../util';
 
 export interface Pulse {
@@ -6,8 +7,8 @@ export interface Pulse {
   prevValue: Cell;
   added: number;
   system: boolean;
-  /** 놓은 사람의 place 스킨 클래스 */
-  fx: string;
+  /** 놓은 사람의 place 스킨 플러그인 */
+  skin: Skin;
   /** 놓은 사람 (색 구분용) */
   by: 0 | 1 | 'system';
 }
@@ -17,6 +18,7 @@ interface Props {
   value: Cell;
   pulse: Pulse | null;
   win: boolean;
+  climax?: boolean;
   look: 'glance' | 'aim' | 'climax-aim' | null;
   /** 초보자 옵션 ON + 카드 선택 시 결과 숫자 미리보기 */
   previewValue: number | null;
@@ -26,10 +28,23 @@ interface Props {
   onClick: () => void;
 }
 
-export function Tile({ index, value, pulse, win, look, previewValue, corners, disabled, onClick }: Props) {
+export function Tile({
+  index,
+  value,
+  pulse,
+  win,
+  climax = false,
+  look,
+  previewValue,
+  corners,
+  disabled,
+  onClick,
+}: Props) {
   /** 거꾸로 보면 헷갈리는 숫자 (6·9 밑줄) */
   const amb = value === 6 || value === 9;
   const isLastMove = pulse !== null;
+  const Effect = pulse?.skin.Effect;
+  const effectHandlesNumber = Boolean(Effect && pulse?.skin.replacesNumber && !corners && value !== null);
 
   return (
     <button
@@ -41,7 +56,7 @@ export function Tile({ index, value, pulse, win, look, previewValue, corners, di
         isLastMove && 'last-move',
         pulse?.system && 'system',
         pulse && !pulse.system && `by-${pulse.by}`,
-        pulse?.fx,
+        pulse?.skin.className,
         look,
         previewValue !== null && 'has-preview',
       )}
@@ -63,12 +78,27 @@ export function Tile({ index, value, pulse, win, look, previewValue, corners, di
           </span>
         </>
       ) : (
-        <span key={pulse?.key ?? 'n'} className={cls('num', pulse && 'pop')}>
-          {value ?? ''}
-        </span>
+        !effectHandlesNumber && (
+          <span key={pulse?.key ?? 'n'} className={cls('num', pulse && 'pop')}>
+            {value ?? ''}
+          </span>
+        )
       )}
 
-      {/* 직전 수 영구 마커 (애니메이션 종료 후에도 마지막 착수 위치 유지) */}
+      {/* 플러그인 착수 이펙트 컴포넌트 */}
+      {pulse && Effect && value !== null && (
+        <Effect
+          key={`fx-${pulse.key}-${pulse.skin.id}`}
+          prevValue={pulse.prevValue}
+          added={pulse.added}
+          value={value}
+          by={pulse.by}
+          climax={climax}
+          corners={corners}
+        />
+      )}
+
+      {/* 직전 수 영구 마커 */}
       {isLastMove && !win && (
         <span className={cls('last-pip', pulse.system ? 'system' : `by-${pulse.by}`)} aria-hidden />
       )}
@@ -76,7 +106,7 @@ export function Tile({ index, value, pulse, win, look, previewValue, corners, di
       {/* 방금 더해진 값 플로팅 표시 */}
       {pulse && (
         <span
-          key={`f${pulse.key}`}
+          key={`f${pulse.key}-${pulse.skin.id}`}
           className={cls('float', corners && pulse.by === 1 && 'float-flipped')}
           aria-hidden
         >

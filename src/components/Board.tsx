@@ -1,4 +1,6 @@
 import { addClock, SIZE, type GameState } from '../game/engine';
+import { PLACE_SKINS, SYSTEM_WARP_EFFECT } from '../skins/effects';
+import type { Skin } from '../skins/types';
 import { cls } from '../util';
 import { Tile } from './Tile';
 
@@ -17,13 +19,15 @@ interface Props {
   climaxAim?: boolean;
   /** 마지막 승리 수 슬로우모션 하이라이트 연출 */
   climax?: boolean;
-  /** 플레이어별 놓기 효과 클래스 */
-  placeFx?: [string, string];
+  /** 플레이어별 착수 이펙트 스킨 플러그인 */
+  placeSkin?: [Skin, Skin];
   /** 승자의 승리 효과 클래스 */
   winFx?: string;
   /** 2인 모드: 트럼프 카드식 양방향 숫자 */
   corners?: boolean;
 }
+
+const DEFAULT_PLACE_SKIN = PLACE_SKINS[0];
 
 /** 5x5 그리드 타일 인덱스의 SVG(0~100) 중심 좌표 */
 function tileCenter(idx: number): [number, number] {
@@ -45,7 +49,7 @@ export function Board({
   aiming = false,
   climaxAim = false,
   climax = false,
-  placeFx = ['', ''],
+  placeSkin = [DEFAULT_PLACE_SKIN, DEFAULT_PLACE_SKIN],
   winFx = '',
   corners = false,
 }: Props) {
@@ -56,7 +60,7 @@ export function Board({
   return (
     <div className="board-wrap">
       <div className={cls('bezel', climax && 'climax-bezel')}>
-        {/* 베젤 외곽 12/3/6/9 시계 눈금 (판 바깥 장식) */}
+        {/* 베젤 외곽 12/3/6/9 시계 눈금 */}
         <span className="bezel-mark m12" aria-hidden />
         <span className="bezel-mark m3" aria-hidden />
         <span className="bezel-mark m6" aria-hidden />
@@ -89,11 +93,12 @@ export function Board({
                         added: p.added,
                         system: p.by === 'system',
                         by: p.by,
-                        fx: p.by === 'system' ? 'fx-place-warp' : placeFx[p.by],
+                        skin: p.by === 'system' ? SYSTEM_WARP_EFFECT : placeSkin[p.by],
                       }
                     : null
                 }
                 win={winSet.has(i)}
+                climax={climax}
                 corners={corners}
                 previewValue={previewValue}
                 look={glance === i ? (aiming ? (climaxAim ? 'climax-aim' : 'aim') : 'glance') : null}

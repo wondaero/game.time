@@ -90,11 +90,13 @@ export function ReplayView({
       } else if (frame.draw) {
         playDraw();
       } else {
-        playPlace(first.value, first.by === 1);
+        const customSfx = first.by === 'system' ? undefined : skin.placeSkin[first.by].playSound;
+        if (customSfx) customSfx(first.value, first.by === 1);
+        else playPlace(first.value, first.by === 1);
         if (sys) window.setTimeout(() => playWarp(), 260);
       }
     },
-    [mode.kind],
+    [mode.kind, skin.placeSkin],
   );
 
   const stepTo = useCallback(
@@ -249,6 +251,7 @@ export function ReplayView({
         turnStartedAt={0}
         turnDuration={0}
         flipped={false}
+        cardSkin={skin.cardSkin[id]}
         status={
           buildupTarget !== null && buildupCard?.seat === id
             ? '결정타!'
@@ -315,7 +318,7 @@ export function ReplayView({
             aiming={buildupTarget !== null}
             climaxAim={buildupTarget !== null}
             climax={isFinalWinFrame}
-            placeFx={skin.placeFx}
+            placeSkin={skin.placeSkin}
             winFx={state.winner === null ? '' : skin.winFx(state.winner)}
             corners={false}
           />

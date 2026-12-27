@@ -2360,6 +2360,606 @@ button:focus-visible {
   text-decoration: underline;
 }
 
+/* =========================================================================
+   PLUGGABLE CARD SKINS (src/skins/cards/)
+   ========================================================================= */
+
+.card-ornament {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+.card .card-value,
+.card .card-corner {
+  position: relative;
+  z-index: 1;
+}
+.card .card-corner {
+  position: absolute;
+}
+
+/* card.brass — 황동 회중시계 */
+.card.card-skin-brass {
+  background: linear-gradient(160deg, #3c2e19 0%, #241b0e 58%, #181108 100%);
+  border-color: rgba(230, 194, 120, 0.62);
+  color: #f6e1b2;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 232, 178, 0.34),
+    0 6px 16px rgba(0, 0, 0, 0.38);
+}
+.card.card-skin-brass .card-corner {
+  color: rgba(236, 200, 126, 0.58);
+}
+
+/* card.ivory — 상아 포슬린 */
+.card.card-skin-ivory {
+  background: linear-gradient(175deg, #fbf7ee 0%, #ede4d2 100%);
+  border-color: rgba(148, 107, 45, 0.55);
+  color: #201a12;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 6px 16px rgba(0, 0, 0, 0.28);
+}
+.card.card-skin-ivory .card-corner {
+  color: rgba(122, 88, 36, 0.62);
+}
+
+/* card.clockwork — 기어 크로노 */
+.card.card-skin-clockwork {
+  background: linear-gradient(160deg, #1b2432 0%, #0e141e 65%, #090d14 100%);
+  border-color: rgba(96, 208, 224, 0.45);
+  color: #e6f6fa;
+  box-shadow:
+    inset 0 1px 0 rgba(160, 232, 245, 0.2),
+    0 6px 16px rgba(0, 0, 0, 0.4);
+}
+.card.card-skin-clockwork .card-corner {
+  color: rgba(114, 212, 226, 0.58);
+}
+
+/* 선택 시 어떤 카드 스킨이든 활성 플레이어 색으로 선명하게 강조 */
+.card.card-skin-brass.selected,
+.card.card-skin-ivory.selected,
+.card.card-skin-clockwork.selected {
+  background: var(--pc);
+  border-color: var(--pc);
+  color: #14100b;
+}
+.card.card-skin-brass.selected .card-corner,
+.card.card-skin-ivory.selected .card-corner,
+.card.card-skin-clockwork.selected .card-corner {
+  color: rgba(20, 16, 11, 0.58);
+}
+
+/* =========================================================================
+   PLUGGABLE PLACEMENT EFFECTS (src/skins/effects/)
+   모든 플러그인은 --fx-scale 로 일반/클라이맥스 슬로우모션 속도를 통일 제어
+   ========================================================================= */
+
+.tile.last-move .float {
+  animation: fx-float 0.62s ease-out;
+}
+.board.climax .tile.last-move .float,
+.stage-tile-wrap.climax .tile.last-move .float {
+  animation: fx-climax-float 1.45s cubic-bezier(0.16, 0.9, 0.25, 1);
+}
+
+.pfx {
+  --fx-c: var(--p0);
+  --fx-scale: 1;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  border-radius: inherit;
+}
+.pfx.by-1 {
+  --fx-c: var(--p1);
+}
+.pfx.by-system {
+  --fx-c: var(--brass);
+}
+.pfx.climax {
+  --fx-scale: 2.15;
+}
+
+/* 1. PopEffect (place.pop) */
+.pfx-pop-num {
+  position: relative;
+  z-index: 2;
+  animation: pfx-pop-num calc(0.42s * var(--fx-scale)) cubic-bezier(0.2, 1.55, 0.4, 1) both;
+}
+.pfx-pop-ring {
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  border: 2px solid var(--fx-c);
+  animation: pfx-ring-fade calc(0.55s * var(--fx-scale)) ease-out forwards;
+}
+@keyframes pfx-pop-num {
+  0% {
+    transform: scale(1.65);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+@keyframes pfx-ring-fade {
+  0% {
+    opacity: 0.95;
+    transform: scale(0.94);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.16);
+  }
+}
+
+/* 2. SplitFlapEffect (place.flap — 3D 플립 시계) */
+.pfx-flap {
+  perspective: 220px;
+  overflow: hidden;
+}
+.pfx-flap-old,
+.pfx-flap-new {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  backface-visibility: hidden;
+  transform-origin: 50% 50%;
+}
+.pfx-flap-old {
+  opacity: 0;
+  animation: pfx-flap-out calc(0.26s * var(--fx-scale)) cubic-bezier(0.55, 0, 0.85, 0.4) forwards;
+}
+.pfx-flap-new {
+  animation: pfx-flap-in calc(0.48s * var(--fx-scale)) cubic-bezier(0.18, 1.28, 0.35, 1) both;
+}
+.pfx-flap-hinge {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: 50%;
+  height: 1.5px;
+  margin-top: -0.75px;
+  background: var(--fx-c);
+  animation: pfx-hinge-flash calc(0.52s * var(--fx-scale)) ease-out forwards;
+}
+@keyframes pfx-flap-out {
+  0% {
+    opacity: 0.92;
+    transform: rotateX(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: rotateX(-92deg);
+  }
+}
+@keyframes pfx-flap-in {
+  0%,
+  36% {
+    opacity: 0;
+    transform: rotateX(92deg);
+  }
+  42% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: rotateX(0deg);
+  }
+}
+@keyframes pfx-hinge-flash {
+  0% {
+    opacity: 0;
+    transform: scaleX(0.2);
+  }
+  40% {
+    opacity: 0.9;
+    transform: scaleX(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleX(1);
+  }
+}
+
+/* 3. ClockworkEffect (place.clockwork — 12시간 시계침 실제 회전) */
+.pfx-cw-dial {
+  position: absolute;
+  inset: 4%;
+  width: 92%;
+  height: 92%;
+  animation: pfx-cw-fade calc(0.6s * var(--fx-scale)) ease-out forwards;
+}
+.pfx-cw-ring {
+  fill: none;
+  stroke: var(--fx-c);
+  stroke-width: 1.8;
+  stroke-opacity: 0.72;
+}
+.pfx-cw-tick {
+  stroke: var(--fx-c);
+  stroke-width: 1.1;
+  stroke-opacity: 0.45;
+  stroke-linecap: round;
+}
+.pfx-cw-tick.major {
+  stroke-width: 1.9;
+  stroke-opacity: 0.85;
+}
+.pfx-cw-hand-wrap {
+  transform-origin: 32px 32px;
+  animation: pfx-cw-sweep calc(0.42s * var(--fx-scale)) cubic-bezier(0.22, 0.88, 0.3, 1) forwards;
+}
+.pfx-cw-hand {
+  stroke: var(--fx-c);
+  stroke-width: 2.8;
+  stroke-linecap: round;
+}
+.pfx-cw-pivot {
+  fill: var(--fx-c);
+}
+.pfx-cw-num {
+  position: relative;
+  z-index: 2;
+  animation: pfx-cw-num calc(0.58s * var(--fx-scale)) cubic-bezier(0.2, 1.35, 0.38, 1) both;
+}
+@keyframes pfx-cw-sweep {
+  0% {
+    transform: rotate(var(--cw-start, 0deg));
+  }
+  100% {
+    transform: rotate(var(--cw-end, 180deg));
+  }
+}
+@keyframes pfx-cw-fade {
+  0% {
+    opacity: 0;
+    transform: scale(0.84);
+  }
+  18% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  72% {
+    opacity: 0.92;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.08);
+  }
+}
+@keyframes pfx-cw-num {
+  0%,
+  44% {
+    opacity: 0;
+    transform: scale(0.68);
+  }
+  76% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* 4. MergeEffect (place.merge — 숫자 충돌 합체) */
+.pfx-merge {
+  overflow: visible;
+}
+.pfx-merge-old {
+  position: absolute;
+  animation: pfx-merge-old calc(0.3s * var(--fx-scale)) ease-in forwards;
+}
+.pfx-merge-in {
+  position: absolute;
+  font-size: 0.68em;
+  font-weight: 800;
+  color: var(--fx-c);
+  animation: pfx-merge-in calc(0.32s * var(--fx-scale)) cubic-bezier(0.5, 0, 0.85, 0.45) forwards;
+}
+.pfx-merge-shock {
+  position: absolute;
+  width: 68%;
+  height: 68%;
+  border-radius: 50%;
+  border: 2.5px solid var(--fx-c);
+  opacity: 0;
+  animation: pfx-merge-shock calc(0.54s * var(--fx-scale)) ease-out forwards;
+}
+.pfx-merge-result {
+  position: relative;
+  z-index: 2;
+  animation: pfx-merge-result calc(0.54s * var(--fx-scale)) cubic-bezier(0.18, 1.5, 0.35, 1) both;
+}
+@keyframes pfx-merge-old {
+  0% {
+    opacity: 0.95;
+    transform: scale(1);
+  }
+  75% {
+    opacity: 0.95;
+    transform: scale(0.92);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.45);
+  }
+}
+@keyframes pfx-merge-in {
+  0% {
+    opacity: 0.95;
+    transform: translate(65%, -62%) scale(1.15);
+  }
+  85% {
+    opacity: 1;
+    transform: translate(0%, 0%) scale(0.9);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(0%, 0%) scale(0.3);
+  }
+}
+@keyframes pfx-merge-shock {
+  0%,
+  42% {
+    opacity: 0;
+    transform: scale(0.35);
+  }
+  52% {
+    opacity: 0.95;
+    transform: scale(0.75);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.65);
+  }
+}
+@keyframes pfx-merge-result {
+  0%,
+  44% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  74% {
+    opacity: 1;
+    transform: scale(1.18);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* 5. StampEffect (place.stamp — 황동 각인) */
+.pfx-stamp-frame {
+  position: absolute;
+  inset: 3px;
+  border-radius: 7px;
+  border: 2px solid var(--brass);
+  animation: pfx-stamp-frame calc(0.54s * var(--fx-scale)) ease-out forwards;
+}
+.pfx-stamp-num {
+  position: relative;
+  z-index: 2;
+  animation: pfx-stamp-num calc(0.5s * var(--fx-scale)) cubic-bezier(0.22, 1.32, 0.36, 1) both;
+}
+@keyframes pfx-stamp-frame {
+  0% {
+    opacity: 0;
+    transform: scale(1.22);
+  }
+  28% {
+    opacity: 1;
+    transform: scale(0.96);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.04);
+  }
+}
+@keyframes pfx-stamp-num {
+  0% {
+    opacity: 0;
+    transform: translateY(-30%) scale(1.8);
+  }
+  42% {
+    opacity: 1;
+    transform: translateY(4%) scale(0.9);
+  }
+  68% {
+    transform: translateY(-2%) scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* 6. RippleEffect (place.ripple — 정밀 이중 파동) */
+.pfx-ripple-ring {
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  border: 2px solid var(--fx-c);
+  opacity: 0;
+}
+.pfx-ripple-ring.r1 {
+  animation: pfx-ripple-wave calc(0.52s * var(--fx-scale)) ease-out forwards;
+}
+.pfx-ripple-ring.r2 {
+  animation: pfx-ripple-wave calc(0.52s * var(--fx-scale)) calc(0.11s * var(--fx-scale)) ease-out forwards;
+}
+@keyframes pfx-ripple-wave {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.35);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.48);
+  }
+}
+
+/* 7. SystemWarpEffect (시스템 강제 배치) */
+.pfx-warp-ring {
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  border: 2px dashed var(--brass);
+  animation: pfx-warp-spin 0.6s ease-out forwards;
+}
+.pfx-warp-num {
+  position: relative;
+  z-index: 2;
+  animation: fx-warp-num 0.55s cubic-bezier(0.2, 1.4, 0.35, 1) both;
+}
+@keyframes pfx-warp-spin {
+  0% {
+    opacity: 0.95;
+    transform: scale(1.22) rotate(-45deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+/* =========================================================================
+   SKIN MODAL LIVE PREVIEW STAGE
+   ========================================================================= */
+
+.skin-sheet {
+  max-width: 470px;
+}
+
+.skin-stage {
+  flex-shrink: 0;
+  padding: 14px 20px 12px;
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg-0) 48%, transparent);
+}
+
+.stage-scene {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 8px 0 12px;
+}
+
+.stage-card {
+  animation: none;
+  flex-shrink: 0;
+}
+
+.stage-arrow {
+  font-family: var(--font-num);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--brass);
+  letter-spacing: 0.04em;
+}
+
+.stage-tile-wrap {
+  width: 78px;
+  height: 78px;
+  padding: 6px;
+  border-radius: 14px;
+  background: linear-gradient(150deg, var(--bezel-top), var(--bezel-bot));
+  box-shadow: 0 0 0 1px var(--brass-dim), 0 10px 24px rgba(0, 0, 0, 0.34);
+  flex-shrink: 0;
+}
+.stage-tile-wrap.climax {
+  box-shadow: 0 0 0 2px var(--gold), 0 10px 28px rgba(0, 0, 0, 0.45);
+}
+.stage-tile {
+  width: 100%;
+  height: 100%;
+  font-size: 28px;
+}
+
+.stage-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.stage-meta {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.stage-meta strong {
+  color: var(--text);
+}
+.stage-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.stage-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-raised);
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 700;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+.stage-chip.active {
+  border-color: var(--gold);
+  color: var(--gold);
+  background: color-mix(in srgb, var(--gold) 14%, transparent);
+}
+.stage-chip.play {
+  border-color: var(--brass-dim);
+  color: var(--brass);
+}
+.stage-chip:hover {
+  border-color: var(--brass);
+  color: var(--text);
+}
+
+.skin-tabs.five {
+  flex-shrink: 0;
+  display: flex;
+  gap: 6px;
+  padding: 12px 20px 10px;
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.skin-tabs.five::-webkit-scrollbar {
+  display: none;
+}
+.skin-tabs.five .skin-tab {
+  flex: 1 0 auto;
+  padding: 8px 10px;
+  white-space: nowrap;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

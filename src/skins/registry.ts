@@ -1,11 +1,13 @@
 import type { PlayerId } from '../game/engine';
+import { CARD_SKINS } from './cards';
+import { PLACE_SKINS } from './effects';
 import type { Loadout, Skin, SkinSlot } from './types';
 
 /**
- * 시계공방(Horological) 스킨 레지스트리.
- * 모든 테마는 숫자 가독성(WCAG AA 이상 대비)을 최우선으로 설계되었다.
+ * 시계공방(Horological) 통합 스킨 레지스트리.
+ * 카드 스킨은 src/skins/cards/, 착수 이펙트는 src/skins/effects/ 에서 플러그인으로 관리한다.
  */
-const SKINS: Skin[] = [
+const BOARD_AND_OTHER_SKINS: Skin[] = [
   /* ---------- BOARD THEMES ---------- */
   {
     id: 'board.obsidian',
@@ -203,33 +205,6 @@ const SKINS: Skin[] = [
     vars: { '--num-font': "'JetBrains Mono', 'Outfit', monospace", '--num-weight': '700' },
   },
 
-  /* ---------- PLACE FX ---------- */
-  {
-    id: 'place.pop',
-    slot: 'place',
-    name: '탄성 팝',
-    desc: '경쾌하게 안착하는 기본 연출',
-    rarity: 'common',
-    className: 'fx-place-pop',
-  },
-  {
-    id: 'place.ripple',
-    slot: 'place',
-    name: '시계 파동',
-    desc: '숫자 위로 정밀 파동이 퍼짐',
-    rarity: 'common',
-    className: 'fx-place-ripple',
-  },
-  {
-    id: 'place.flash',
-    slot: 'place',
-    name: '황금 섬광',
-    desc: '황동빛 각인 섬광',
-    rarity: 'epic',
-    unlockHint: 'AI 누적 5승 달성',
-    className: 'fx-place-flash',
-  },
-
   /* ---------- WIN FX ---------- */
   {
     id: 'win.gold',
@@ -260,12 +235,14 @@ const SKINS: Skin[] = [
   },
 ];
 
+const SKINS: Skin[] = [...CARD_SKINS, ...PLACE_SKINS, ...BOARD_AND_OTHER_SKINS];
 const BY_ID = new Map(SKINS.map((s) => [s.id, s]));
 
 export const DEFAULT_LOADOUT: Loadout = {
+  card: 'card.classic',
+  place: 'place.pop',
   board: 'board.obsidian',
   number: 'number.classic',
-  place: 'place.pop',
   win: 'win.gold',
   lose: 'lose.fade',
 };
@@ -273,7 +250,7 @@ export const DEFAULT_LOADOUT: Loadout = {
 export const allSkins = () => SKINS;
 export const skinsBySlot = (slot: SkinSlot) => SKINS.filter((s) => s.slot === slot);
 
-/** 없는/구버전 ID(예: board.midnight)는 기본 스킨으로 안전하게 대체 */
+/** 없는/구버전 ID 는 기본 스킨으로 안전하게 대체 */
 export function getSkin(slot: SkinSlot, id: string | undefined): Skin {
   const s = id ? BY_ID.get(id) : undefined;
   return s && s.slot === slot ? s : BY_ID.get(DEFAULT_LOADOUT[slot])!;
@@ -282,7 +259,8 @@ export function getSkin(slot: SkinSlot, id: string | undefined): Skin {
 export interface SkinView {
   theme: 'dark' | 'light';
   vars: Record<string, string>;
-  placeFx: [string, string];
+  cardSkin: [Skin, Skin];
+  placeSkin: [Skin, Skin];
   winFx: (winner: PlayerId) => string;
   loseFx: string;
 }
@@ -294,7 +272,8 @@ export function resolveSkinView(viewer: Loadout, players: [Loadout, Loadout]): S
   return {
     theme: boardSkin.theme ?? 'dark',
     vars: { ...boardSkin.vars, ...numberSkin.vars },
-    placeFx: [fx('place', players[0]), fx('place', players[1])],
+    cardSkin: [getSkin('card', players[0].card), getSkin('card', players[1].card)],
+    placeSkin: [getSkin('place', players[0].place), getSkin('place', players[1].place)],
     winFx: (winner) => fx('win', players[winner]),
     loseFx: fx('lose', viewer),
   };
