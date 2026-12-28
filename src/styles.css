@@ -3171,10 +3171,10 @@ button:focus-visible {
 }
 .pfx-collapse-canvas {
   position: absolute;
-  width: 180%;
-  height: 230%;
-  left: -40%;
-  top: -35%;
+  width: 270%;
+  height: 320%;
+  left: -85%;
+  top: -75%;
   z-index: 4;
   pointer-events: none;
 }

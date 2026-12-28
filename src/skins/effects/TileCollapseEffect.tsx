@@ -28,10 +28,10 @@ interface Shard {
 }
 
 const GRID = 14; // 14x14 = 196개 입자 (모바일 60fps 최적)
-const PAD_LEFT = 0.4;
-const PAD_RIGHT = 0.4;
-const PAD_TOP = 0.35;
-const PAD_BOTTOM = 0.95; // 아래로 쏟아지는 모래 낙하 공간 충분히 확보
+const PAD_LEFT = 0.85;
+const PAD_RIGHT = 0.85;
+const PAD_TOP = 0.75;
+const PAD_BOTTOM = 1.45; // 낙하·비산 입자가 절대 경계에 닿지 않는 넉넉한 여백
 
 function hash01(seed: number): number {
   const x = Math.sin(seed * 127.1 + 311.7) * 43758.5453;
@@ -73,6 +73,7 @@ interface CollapseProps extends PlaceEffectProps {
  * - 아래 레이어: 이미 배치된 새 타일(신규 숫자 value)
  * - 위 레이어: 옛 타일(배경 + 테두리 + 옛 숫자 prevValue)을 14×14 입자로 쪼개어
  *   아래로 쏟아지게(sandfall) 또는 사방으로 비산(shatter)시키며 새 타일을 드러낸다.
+ * - 모든 입자는 캔버스 경계에 닿기 전에 완전히 투명해져 사각형 잘림이 발생하지 않는다.
  */
 function TileCollapseEffect({ prevValue, value, by, climax, corners, mode }: CollapseProps) {
   const rootRef = useRef<HTMLSpanElement>(null);
@@ -146,7 +147,7 @@ function TileCollapseEffect({ prevValue, value, by, climax, corners, mode }: Col
       octx.fillText(String(prevValue), ow / 2, oh / 2 + fontSize * 0.04);
     }
 
-    // 2. 14x14 그리드로 조각 샘플링
+    // 2. 14x14 그리드로 조각 샘플링 (최대 이동 거리가 캔버스 내부에 여유 있게 머물도록 설계)
     const img = octx.getImageData(0, 0, ow, oh).data;
     const cellW = tw / GRID;
     const cellH = th / GRID;
@@ -161,7 +162,6 @@ function TileCollapseEffect({ prevValue, value, by, climax, corners, mode }: Col
         const sg = img[idx + 1];
         const sb = img[idx + 2];
 
-        // 배경색과 밝기 차이가 크면 숫자 픽셀로 판정
         const diff = Math.abs(sr - bgRgb[0]) + Math.abs(sg - bgRgb[1]) + Math.abs(sb - bgRgb[2]);
         const isGlyph = diff > 55;
 
@@ -171,8 +171,8 @@ function TileCollapseEffect({ prevValue, value, by, climax, corners, mode }: Col
         const n3 = hash01(seed + 193);
 
         if (mode === 'sandfall') {
-          // 아래 행부터 위 행으로 물결처럼 무너져 내림 (아래쪽이 먼저 쏟아지며 새 타일이 아래→위로 드러남)
-          const rowProgress = (GRID - 1 - r) / (GRID - 1); // 0(맨 아래) -> 1(맨 위)
+          // 최대 낙하 거리 ≈ 1.05 * th (하단 여백 1.45 * th 안쪽에서 완전히 소멸)
+          const rowProgress = (GRID - 1 - r) / (GRID - 1);
           const delay = rowProgress * 0.34 + n1 * 0.12;
           shards.push({
             ox: c * cellW,
@@ -180,23 +180,23 @@ function TileCollapseEffect({ prevValue, value, by, climax, corners, mode }: Col
             w: cellW + 0.7,
             h: cellH + 0.7,
             delay,
-            vx: (n2 - 0.5) * tw * 0.45,
-            vy: th * (0.12 + n3 * 0.25),
-            gravity: th * (1.75 + n1 * 0.7),
-            spin: (n2 - 0.5) * 3.2,
+            vx: (n2 - 0.5) * tw * 0.36,
+            vy: th * (0.08 + n3 * 0.18),
+            gravity: th * (1.2 + n1 * 0.45),
+            spin: (n2 - 0.5) * 3.0,
             r: sr,
             g: sg,
             b: sb,
             isGlyph,
           });
         } else {
-          // shatter: 중심 충격파에서 사방으로 산산조각 비산
+          // shatter: 최대 비산 반경 ≈ 0.62 * tw (좌우 0.85 * tw, 상 0.75 * th 안쪽에서 완전히 소멸)
           const nx = (c + 0.5) / GRID - 0.5;
           const ny = (r + 0.5) / GRID - 0.5;
           const dist = Math.hypot(nx, ny) || 0.01;
-          const angle = Math.atan2(ny, nx) + (n1 - 0.5) * 0.48;
-          const speed = tw * (0.55 + dist * 1.15 + n2 * 0.45);
-          const delay = dist * 0.16 + n3 * 0.06;
+          const angle = Math.atan2(ny, nx) + (n1 - 0.5) * 0.42;
+          const speed = tw * (0.28 + dist * 0.52 + n2 * 0.22);
+          const delay = dist * 0.14 + n3 * 0.06;
           shards.push({
             ox: c * cellW,
             oy: r * cellH,
@@ -204,9 +204,9 @@ function TileCollapseEffect({ prevValue, value, by, climax, corners, mode }: Col
             h: cellH + 0.7,
             delay,
             vx: Math.cos(angle) * speed,
-            vy: Math.sin(angle) * speed - th * 0.12,
-            gravity: th * 0.75,
-            spin: (n2 > 0.5 ? 1 : -1) * (2.5 + n3 * 5.5),
+            vy: Math.sin(angle) * speed - th * 0.06,
+            gravity: th * 0.42,
+            spin: (n2 > 0.5 ? 1 : -1) * (2.2 + n3 * 4.8),
             r: sr,
             g: sg,
             b: sb,
@@ -218,6 +218,7 @@ function TileCollapseEffect({ prevValue, value, by, climax, corners, mode }: Col
 
     const duration = climax ? 1420 : 640;
     const startTime = performance.now();
+    const edgeBand = Math.max(12, tw * 0.22);
     let raf = 0;
 
     const draw = (now: number) => {
@@ -230,7 +231,6 @@ function TileCollapseEffect({ prevValue, value, by, climax, corners, mode }: Col
         const local = Math.max(0, (u - s.delay) / (1 - s.delay));
 
         if (local <= 0) {
-          // 아직 무너지지 않은 옛 타일 영역 (완전 불투명하게 새 타일을 덮고 있음)
           ctx.fillStyle = `rgb(${s.r}, ${s.g}, ${s.b})`;
           ctx.fillRect(offX + s.ox, offY + s.oy, s.w, s.h);
           continue;
@@ -240,10 +240,16 @@ function TileCollapseEffect({ prevValue, value, by, climax, corners, mode }: Col
 
         const x = offX + s.ox + s.w * 0.5 + s.vx * local;
         const y = offY + s.oy + s.h * 0.5 + s.vy * local + 0.5 * s.gravity * local * local;
-        const alpha = Math.max(0, 1 - Math.pow(local, 1.45));
-        const scale = mode === 'sandfall' ? 1 - local * 0.35 : 1 - local * 0.48;
 
-        // 무너지는 순간 가장자리/숫자 입자에 살짝 플레이어 색 광택 혼합
+        // 이중 안전장치: 캔버스 경계에 근접할수록 자연스럽게 alpha → 0 감쇠
+        const minEdge = Math.min(x, cw - x, y, ch - y);
+        const edgeFade = Math.max(0, Math.min(1, minEdge / edgeBand));
+        const timeFade = Math.max(0, 1 - Math.pow(local, 1.25));
+        const alpha = timeFade * edgeFade;
+        if (alpha <= 0.01) continue;
+
+        const scale = mode === 'sandfall' ? 1 - local * 0.4 : 1 - local * 0.52;
+
         const tint = s.isGlyph ? local * 0.55 : local * 0.25;
         const cr = Math.round(lerp(s.r, accentRgb[0], tint));
         const cg = Math.round(lerp(s.g, accentRgb[1], tint));
