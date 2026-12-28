@@ -56,7 +56,7 @@ interface CounterProps extends PlaceEffectProps {
  * - linear: 이전 값에서 새 값까지 직선 오름/내림 카운팅
  */
 function CounterEffect({ prevValue, added, value, by, climax, corners, mode }: CounterProps) {
-  const { steps, dir } = useMemo(
+  const { steps } = useMemo(
     () => buildSequence(prevValue, added, value, mode),
     [prevValue, added, value, mode],
   );
@@ -74,15 +74,13 @@ function CounterEffect({ prevValue, added, value, by, climax, corners, mode }: C
     }
 
     setStepIdx(0);
-    const totalMs = climax ? 1280 : 560;
+    const totalMs = climax ? 1200 : 540;
     const count = steps.length - 1;
     const timers: number[] = [];
 
-    // 초반 빠르게 넘어가고 마지막 1~2칸에서 감속(ease-out)하며 딱 안착
+    // 모든 숫자 전환 간격을 완전 균일한 linear 로 일정하게 배치
     for (let i = 1; i <= count; i++) {
-      const p = i / count;
-      const eased = 1 - Math.pow(1 - p, 1.75);
-      const delay = Math.round(eased * totalMs);
+      const delay = Math.round((i / count) * totalMs);
       timers.push(window.setTimeout(() => setStepIdx(i), delay));
     }
 
@@ -112,12 +110,7 @@ function CounterEffect({ prevValue, added, value, by, climax, corners, mode }: C
       )}
       aria-hidden
     >
-      <span
-        key={stepIdx}
-        className={cls('pfx-counter-num', dir > 0 ? 'up' : 'down', isFinal && 'final')}
-      >
-        {current}
-      </span>
+      <span className="pfx-counter-num">{current}</span>
       <span className="pfx-counter-bar" />
     </span>
   );

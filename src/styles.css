@@ -3179,7 +3179,7 @@ button:focus-visible {
   pointer-events: none;
 }
 
-/* 13. CounterEffect (place.counter-clock / place.counter-linear — 기계식 오도미터 카운팅) */
+/* 13. CounterEffect (place.counter-clock / place.counter-linear — 제자리 등간격 카운팅) */
 .pfx-counter {
   overflow: hidden;
 }
@@ -3187,15 +3187,6 @@ button:focus-visible {
   position: relative;
   z-index: 2;
   display: inline-block;
-}
-.pfx-counter-num.up {
-  animation: pfx-roll-up 0.14s cubic-bezier(0.2, 1.2, 0.35, 1);
-}
-.pfx-counter-num.down {
-  animation: pfx-roll-down 0.14s cubic-bezier(0.2, 1.2, 0.35, 1);
-}
-.pfx-counter-num.final {
-  animation: pfx-counter-lock 0.24s cubic-bezier(0.2, 1.5, 0.35, 1);
 }
 .pfx-counter.wrapped .pfx-counter-num {
   color: var(--gold);
@@ -3209,39 +3200,10 @@ button:focus-visible {
   border-radius: 999px;
   background: var(--fx-c);
   opacity: 0.65;
-  transition: opacity 0.25s ease;
+  transition: opacity 0.2s linear;
 }
 .pfx-counter.settled .pfx-counter-bar {
   opacity: 0;
-}
-
-@keyframes pfx-roll-up {
-  from {
-    transform: translateY(38%);
-    opacity: 0.35;
-  }
-  to {
-    transform: translateY(0);
-    opacity: 1;
-  }
-}
-@keyframes pfx-roll-down {
-  from {
-    transform: translateY(-38%);
-    opacity: 0.35;
-  }
-  to {
-    transform: translateY(0);
-    opacity: 1;
-  }
-}
-@keyframes pfx-counter-lock {
-  0% {
-    transform: scale(1.26);
-  }
-  100% {
-    transform: scale(1);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
