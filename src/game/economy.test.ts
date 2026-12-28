@@ -29,13 +29,18 @@ describe('economy & ranking', () => {
     expect(calcRankRpDelta(top, top - 1, false)).toBe(-15);
   });
 
-  it('100P 승급 시 초과분 이월 및 0P 바닥 보호', () => {
-    const promo = applyRankResult(0, 95, 1, true); // +15 => 110 => tier 1, 10P
+  it('1시~12시 12단계 및 60분 승급 시 초과분 이월 · 0분 바닥 보호', () => {
+    expect(TIERS).toHaveLength(12);
+    expect(TIERS[0].short).toBe('1시');
+    expect(TIERS[11].short).toBe('12시');
+    expect(TIERS[11].zeroSum).toBe(true);
+
+    const promo = applyRankResult(0, 55, 1, true); // 1시 55분 + 15분 => 2시 10분
     expect(promo.promoted).toBe(true);
     expect(promo.tierIdx).toBe(1);
     expect(promo.rp).toBe(10);
 
-    const floor = applyRankResult(1, 3, 0, false); // -10 => 0P floor
+    const floor = applyRankResult(1, 3, 0, false); // -10분 => 0분 바닥 보호
     expect(floor.tierIdx).toBe(1);
     expect(floor.rp).toBe(0);
   });

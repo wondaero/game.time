@@ -69,9 +69,12 @@ export function Home({
       <div className="home-card">
         <div className="home-top-tools">
           <div className="profile-pills" aria-label="내 티어, 골드, 일일 참가권">
-            <span className="pill-tier" title={tier.zeroSum ? '최상위 제로섬 랭킹' : `${RP_TO_PROMOTE}P 달성 시 승급`}>
+            <span
+              className="pill-tier"
+              title={tier.zeroSum ? '12시 · 최상위 제로섬 랭킹' : `${RP_TO_PROMOTE}분 달성 시 다음 시간으로 승급`}
+            >
               <strong>{tier.short}</strong>
-              <em>{tier.zeroSum ? `${profile.rp}P` : `${profile.rp}/${RP_TO_PROMOTE}`}</em>
+              <em>{tier.zeroSum ? `+${profile.rp}분` : `${String(profile.rp).padStart(2, '0')}분`}</em>
             </span>
             <span className="pill-gold" title="보유 골드 (스킨 구매)">
               <i>◈</i> {profile.gold}G

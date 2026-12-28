@@ -14,15 +14,19 @@ export interface TierDef {
   zeroSum: boolean;
 }
 
-export const TIERS: readonly TierDef[] = [
-  { id: 'bronze', name: '초침', short: '초침', zeroSum: false },
-  { id: 'silver', name: '분침', short: '분침', zeroSum: false },
-  { id: 'gold', name: '시침', short: '시침', zeroSum: false },
-  { id: 'platinum', name: '크로노', short: '크로노', zeroSum: false },
-  { id: 'master', name: '시간의 주인', short: '주인', zeroSum: true },
-];
+export const TIERS: readonly TierDef[] = Array.from({ length: 12 }, (_, i) => {
+  const hour = i + 1;
+  const isTop = hour === 12;
+  return {
+    id: `h${hour}`,
+    name: isTop ? '12시 · 시간의 주인' : `${hour}시`,
+    short: `${hour}시`,
+    zeroSum: isTop,
+  };
+});
 
-export const RP_TO_PROMOTE = 100;
+/** 60분 달성 시 1시간 승급 (1시 00분 → 1시 50분 → 2시 00분 … → 12시 제로섬) */
+export const RP_TO_PROMOTE = 60;
 export const DAILY_HEARTS = 3;
 export const AI_DAILY_GOLD_CAP = 15;
 
