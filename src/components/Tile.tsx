@@ -22,6 +22,8 @@ interface Props {
   look: 'glance' | 'aim' | 'climax-aim' | null;
   /** 초보자 옵션 ON + 카드 선택 시 결과 숫자 미리보기 */
   previewValue: number | null;
+  /** 가이드 모드: 공격 가능('win') 또는 위험('danger') 표시 */
+  guide?: 'win' | 'danger' | null;
   /** 2인 모드: 트럼프 카드식 양방향 숫자 */
   corners: boolean;
   disabled: boolean;
@@ -36,6 +38,7 @@ export function Tile({
   climax = false,
   look,
   previewValue,
+  guide = null,
   corners,
   disabled,
   onClick,
@@ -58,11 +61,12 @@ export function Tile({
         pulse && !pulse.system && `by-${pulse.by}`,
         pulse?.skin.className,
         look,
+        guide && `guide-${guide}`,
         previewValue !== null && 'has-preview',
       )}
       disabled={disabled}
       onClick={onClick}
-      aria-label={`${Math.floor(index / 5) + 1}행 ${(index % 5) + 1}열: ${value ?? '빈칸'}${previewValue !== null ? `, 놓으면 ${previewValue}` : ''}`}
+      aria-label={`${Math.floor(index / 5) + 1}행 ${(index % 5) + 1}열: ${value ?? '빈칸'}${previewValue !== null ? `, 놓으면 ${previewValue}` : ''}${guide === 'win' ? ', 승리 가능' : guide === 'danger' ? ', 위험' : ''}`}
     >
       {corners ? (
         <>
@@ -96,6 +100,13 @@ export function Tile({
           climax={climax}
           corners={corners}
         />
+      )}
+
+      {/* 가이드 배지 (승리 / 위험) */}
+      {guide && !win && (
+        <span className={cls('tile-guide-tag', guide)} aria-hidden>
+          {guide === 'win' ? '승리' : '위험'}
+        </span>
       )}
 
       {/* 직전 수 영구 마커 */}

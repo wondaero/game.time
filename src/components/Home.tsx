@@ -27,7 +27,7 @@ interface Props {
   ownedSkinsCount: number;
   totalSkinsCount: number;
   historyCount: number;
-  onPractice: (d: Difficulty) => void;
+  onPractice: (d: Difficulty, guide: boolean) => void;
   onLocal: () => void;
   onOpenRules: () => void;
   onOpenSkins: () => void;
@@ -59,6 +59,7 @@ export function Home({
   onToggleMute,
 }: Props) {
   const [picking, setPicking] = useState(false);
+  const [guideMode, setGuideMode] = useState(false);
   const totalGames = stats.wins + stats.losses + stats.draws;
   const winRate = totalGames > 0 ? Math.round((stats.wins / totalGames) * 100) : 0;
   const tier = TIERS[profile.tierIdx] ?? TIERS[0];
@@ -259,6 +260,27 @@ export function Home({
               <span className="section-label">난이도 선택</span>
             </div>
 
+            <div className={cls('guide-toggle-card', guideMode && 'on')}>
+              <div className="guide-toggle-copy">
+                <strong>가이드 모드 (훈련)</strong>
+                <small>공격·위험 표시 + 덧셈 미리보기 · 전적/골드 미반영</small>
+              </div>
+              <button
+                type="button"
+                id="btn-toggle-guide"
+                role="switch"
+                aria-checked={guideMode}
+                aria-label="가이드 모드 켜기/끄기"
+                className={cls('switch', guideMode && 'on')}
+                onClick={() => {
+                  playCardSelect();
+                  setGuideMode((v) => !v);
+                }}
+              >
+                <span className="switch-thumb" />
+              </button>
+            </div>
+
             {DIFFICULTIES.map((d) => {
               const clears = stats.cleared[d.id] ?? 0;
               const dots = TIER_DOTS[d.id];
@@ -270,7 +292,7 @@ export function Home({
                   className={cls('menu-btn diff-btn', clears > 0 && 'cleared')}
                   onClick={() => {
                     playCardSelect();
-                    onPractice(d.id);
+                    onPractice(d.id, guideMode);
                   }}
                 >
                   <span className="menu-copy">

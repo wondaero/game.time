@@ -20,7 +20,7 @@ import {
 } from '../audio/sound';
 
 export type GameMode =
-  | { kind: 'practice'; difficulty: Difficulty }
+  | { kind: 'practice'; difficulty: Difficulty; guide?: boolean }
   | { kind: 'local' };
 
 export interface AIView {

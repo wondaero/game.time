@@ -22,6 +22,10 @@ interface Props {
   climax?: boolean;
   /** 플레이어별 착수 이펙트 스킨 플러그인 */
   placeSkin?: [Skin, Skin];
+  /** 가이드 모드: 즉시 승리 가능한 타일 */
+  guideWinTiles?: Set<number>;
+  /** 가이드 모드: 위험한 타일 (상대 위협 또는 자살 수) */
+  guideDangerTiles?: Set<number>;
   /** 승자의 승리 효과 클래스 */
   winFx?: string;
   /** 2인 모드: 트럼프 카드식 양방향 숫자 */
@@ -60,6 +64,8 @@ export function Board({
   climaxAim = false,
   climax = false,
   placeSkin = [DEFAULT_PLACE_SKIN, DEFAULT_PLACE_SKIN],
+  guideWinTiles,
+  guideDangerTiles,
   winFx = '',
   corners = false,
 }: Props) {
@@ -91,6 +97,11 @@ export function Board({
           {state.board.map((v, i) => {
             const p = placed.get(i);
             const previewValue = canPreview ? addClock(v, armedCardValue!) : null;
+            const guide: 'win' | 'danger' | null = guideWinTiles?.has(i)
+              ? 'win'
+              : guideDangerTiles?.has(i)
+                ? 'danger'
+                : null;
             return (
               <Tile
                 key={i}
@@ -112,6 +123,7 @@ export function Board({
                 climax={climax}
                 corners={corners}
                 previewValue={previewValue}
+                guide={guide}
                 look={glance === i ? (aiming ? (climaxAim ? 'climax-aim' : 'aim') : 'glance') : null}
                 disabled={!interactive}
                 onClick={() => onTile(i)}

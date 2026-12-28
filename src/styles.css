@@ -3305,6 +3305,98 @@ button:focus-visible {
   color: var(--gold);
 }
 
+/* =========================================================================
+   GUIDE MODE (TRAINING: ATTACK & DANGER INDICATORS)
+   ========================================================================= */
+
+.guide-toggle-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 14px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg-0) 42%, transparent);
+  transition: border-color 0.2s, background 0.2s;
+}
+.guide-toggle-card.on {
+  border-color: var(--brass-dim);
+  background: color-mix(in srgb, var(--brass) 10%, var(--surface-raised));
+}
+.guide-toggle-copy strong {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+.guide-toggle-copy small {
+  display: block;
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.guide-nav-pill {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--p1) 18%, transparent);
+  color: var(--p1);
+  flex-shrink: 0;
+}
+
+.card.guide-win-card {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--gold) 55%, transparent), 0 6px 18px color-mix(in srgb, var(--gold) 28%, transparent);
+}
+.card-win-tag {
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--gold);
+  color: #18120a;
+  font-size: 9.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.tile.guide-win {
+  border-color: var(--gold) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 65%, transparent), 0 0 16px color-mix(in srgb, var(--gold) 35%, transparent);
+}
+.tile.guide-danger {
+  border-color: color-mix(in srgb, var(--danger) 78%, transparent) !important;
+  background: color-mix(in srgb, var(--tile-filled) 84%, var(--danger) 16%);
+}
+
+.tile-guide-tag {
+  position: absolute;
+  top: 3px;
+  left: 4px;
+  z-index: 3;
+  padding: 1px 4px;
+  border-radius: 4px;
+  font-family: var(--font-sans);
+  font-size: clamp(8.5px, calc(var(--b) * 0.022), 11px);
+  font-weight: 800;
+  line-height: 1.2;
+  pointer-events: none;
+}
+.tile-guide-tag.win {
+  background: var(--gold);
+  color: #18120a;
+}
+.tile-guide-tag.danger {
+  background: var(--danger);
+  color: #ffffff;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

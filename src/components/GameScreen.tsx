@@ -7,6 +7,7 @@ import {
   type GameState,
   type PlayerId,
 } from '../game/engine';
+import { analyzeGuide } from '../game/guide';
 import { useGame, type GameMode } from '../hooks/useGame';
 import { DEFAULT_LOADOUT, resolveSkinView } from '../skins/registry';
 import type { Loadout } from '../skins/types';
@@ -51,6 +52,7 @@ export function GameScreen({
   onExit,
 }: Props) {
   const local = mode.kind === 'local';
+  const isGuideMode = mode.kind === 'practice' && Boolean(mode.guide);
   const [showResult, setShowResult] = useState(false);
   const [replaying, setReplaying] = useState(false);
   const [confirmExit, setConfirmExit] = useState(false);
@@ -60,12 +62,14 @@ export function GameScreen({
     (finalState: GameState, history: GameState[]) => {
       saveMatchRecord(mode, history);
       if (mode.kind === 'practice') {
-        const outcome = finalState.draw ? 'draw' : finalState.winner === 0 ? 'win' : 'lose';
-        recordPracticeMatch(mode.difficulty, outcome, finalState.moveCount);
-        if (outcome === 'win') {
-          const { earned, capped } = grantAiWinGold(mode.difficulty);
-          setEarnedGold({ amount: earned, capped });
-          if (earned > 0) window.setTimeout(() => playUnlock(), 900);
+        if (!mode.guide) {
+          const outcome = finalState.draw ? 'draw' : finalState.winner === 0 ? 'win' : 'lose';
+          recordPracticeMatch(mode.difficulty, outcome, finalState.moveCount);
+          if (outcome === 'win') {
+            const { earned, capped } = grantAiWinGold(mode.difficulty);
+            setEarnedGold({ amount: earned, capped });
+            if (earned > 0) window.setTimeout(() => playUnlock(), 900);
+          }
         }
       } else {
         recordLocalMatch();
@@ -88,6 +92,11 @@ export function GameScreen({
   const { state } = g;
   const gameOver = isGameOver(state);
   const viewerLost = mode.kind === 'practice' && state.winner === 1;
+
+  const guideHints = useMemo(() => {
+    if (!isGuideMode || !g.canAct) return null;
+    return analyzeGuide(state, g.selected);
+  }, [isGuideMode, g.canAct, g.selected, state]);
 
   // 승리 시 슬로우모션 하이라이트(2.15초)를 충분히 감상한 뒤 결과 모달 노출
   useEffect(() => {
@@ -201,6 +210,7 @@ export function GameScreen({
         turnDuration={prefs.turnMs}
         flipped={local && id === 1}
         cardSkin={skin.cardSkin[id]}
+        winningCards={id === 0 ? guideHints?.winningCards : undefined}
         status={statusFor(active, human)}
         result={
           !gameOver
@@ -258,6 +268,7 @@ export function GameScreen({
         </button>
 
         <div className="nav-center">
+          {isGuideMode && <span className="guide-nav-pill">가이드</span>}
           <span className="move-pill">{state.moveCount}수</span>
           <span className="log-pill">{lastMoveLog}</span>
         </div>
@@ -316,13 +327,21 @@ export function GameScreen({
             interactive={g.canAct}
             armed={g.canAct && g.selected !== null}
             armedCardValue={armedCardValue}
-            showPreview={prefs.showPreview}
+            showPreview={prefs.showPreview || isGuideMode}
             onTile={g.placeAt}
             glance={g.ai.glance}
             aiming={g.ai.phase === 'aiming'}
             climaxAim={g.ai.climax}
             climax={inWinClimax}
             placeSkin={skin.placeSkin}
+            guideWinTiles={guideHints?.winTiles}
+            guideDangerTiles={
+              guideHints
+                ? g.selected !== null
+                  ? guideHints.unsafeTiles
+                  : guideHints.threatTiles
+                : undefined
+            }
             winFx={state.winner === null ? '' : skin.winFx(state.winner)}
             corners={local}
           />

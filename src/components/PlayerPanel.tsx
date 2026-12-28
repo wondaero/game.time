@@ -18,6 +18,8 @@ interface Props {
   result?: 'win' | 'lose' | 'draw' | null;
   /** 이 플레이어가 장착한 카드 스킨 */
   cardSkin?: Skin;
+  /** 가이드 모드: 이번 턴에 즉시 승리 가능한 카드 인덱스들 */
+  winningCards?: Set<number>;
   /** 0 = 1P(호박색), 1 = 2P/AI(청록) */
   seat: 0 | 1;
 }
@@ -43,18 +45,20 @@ export function PlayerPanel(p: Props) {
         {p.player.hand.map((n, i) => {
           const cardKey = p.player.handIds?.[i] ?? `${i}:${n}`;
           const isSelected = p.active && p.selected === i;
+          const isWinHint = Boolean(p.controllable && p.winningCards?.has(i));
           return (
             <button
               type="button"
               key={cardKey}
               style={cardVars}
-              className={cls('card', p.cardSkin?.className, isSelected && 'selected')}
+              className={cls('card', p.cardSkin?.className, isSelected && 'selected', isWinHint && 'guide-win-card')}
               disabled={!p.controllable}
               aria-pressed={isSelected}
-              aria-label={`카드 ${i + 1}: 숫자 ${n}`}
+              aria-label={`카드 ${i + 1}: 숫자 ${n}${isWinHint ? ' (승리 가능)' : ''}`}
               onClick={() => p.onSelect(i)}
             >
               {Ornament && <Ornament value={n} selected={isSelected} />}
+              {isWinHint && <span className="card-win-tag" aria-hidden>승리</span>}
               <span className="card-corner tl" aria-hidden>{n}</span>
               <span className="card-value">{n}</span>
               <span className="card-corner br" aria-hidden>{n}</span>
