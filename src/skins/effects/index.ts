@@ -1,5 +1,6 @@
 import {
   playClockworkSound,
+  playCounterSound,
   playFlapSound,
   playImplodeSound,
   playMergeSound,
@@ -14,6 +15,7 @@ import {
 import type { Skin } from '../types';
 import { PopEffect, RippleEffect, StampEffect, SystemWarpEffect } from './BasicEffects';
 import { ClockworkEffect } from './ClockworkEffect';
+import { ClockCounterEffect, LinearCounterEffect } from './CounterEffect';
 import { MergeEffect } from './MergeEffect';
 import { SparkBurstEffect, StardustEffect } from './ParticleEffects';
 import { ParticleMorphEffect } from './ParticleMorphEffect';
@@ -51,6 +53,32 @@ export const PLACE_SKINS: Skin[] = [
     replacesNumber: true,
     Effect: PopEffect,
     playSound: playPlace,
+  },
+  {
+    id: 'place.counter-clock',
+    slot: 'place',
+    name: '시계 카운터',
+    desc: '시계방향으로 +1씩 넘어가며 카운팅 (9+5 → 9·10·11·12·1·2)',
+    rarity: 'rare',
+    unlockHint: '초보 AI 1승 달성',
+    className: 'fx-place-counter-clock',
+    durationMs: 580,
+    replacesNumber: true,
+    Effect: ClockCounterEffect,
+    playSound: playCounterSound,
+  },
+  {
+    id: 'place.counter-linear',
+    slot: 'place',
+    name: '직선 카운터',
+    desc: '커지면 오름차순, 작아지면 내림차순으로 바로 카운팅 (9 → 8·7·6…)',
+    rarity: 'rare',
+    unlockHint: '초보 AI 1승 달성',
+    className: 'fx-place-counter-linear',
+    durationMs: 580,
+    replacesNumber: true,
+    Effect: LinearCounterEffect,
+    playSound: playCounterSound,
   },
   {
     id: 'place.sandfall',

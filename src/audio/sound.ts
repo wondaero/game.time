@@ -280,6 +280,20 @@ export function playImplodeSound(value: number, isSecondPlayer: boolean) {
   tone(ac, root * 2, 0.18, 0.16, 0.028, 'triangle');
 }
 
+/** 기계식 카운터: 틱-틱-틱 연속 넘김 + 마지막 숫자 안착 락음 */
+export function playCounterSound(value: number, isSecondPlayer: boolean) {
+  const ac = getCtx();
+  if (!ac) return;
+  const base = CLOCK_SCALE[((value - 1) % 12 + 12) % 12] ?? 440;
+  const root = isSecondPlayer ? base * 1.12 : base;
+  const ticks = [0, 0.065, 0.135, 0.215, 0.305];
+  ticks.forEach((t, i) => {
+    tone(ac, 1180 + i * 95, t, 0.024, 0.035, 'triangle', 740);
+  });
+  tone(ac, root, 0.38, 0.28, 0.085, 'sine');
+  tone(ac, root * 2, 0.39, 0.14, 0.03, 'triangle');
+}
+
 /** 시간 뒤틀림 (시스템 강제 배치) */
 export function playWarp() {
   const ac = getCtx();
