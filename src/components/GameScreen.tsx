@@ -8,10 +8,11 @@ import {
   type PlayerId,
 } from '../game/engine';
 import { useGame, type GameMode } from '../hooks/useGame';
-import { DEFAULT_LOADOUT, allSkins, resolveSkinView } from '../skins/registry';
+import { DEFAULT_LOADOUT, resolveSkinView } from '../skins/registry';
 import type { Loadout } from '../skins/types';
 import { saveMatchRecord } from '../storage/history';
 import type { UserPrefs } from '../storage/prefs';
+import { grantAiWinGold } from '../storage/profile';
 import { recordLocalMatch, recordPracticeMatch } from '../storage/stats';
 import { cls } from '../util';
 import { Board } from './Board';
@@ -53,18 +54,18 @@ export function GameScreen({
   const [showResult, setShowResult] = useState(false);
   const [replaying, setReplaying] = useState(false);
   const [confirmExit, setConfirmExit] = useState(false);
-  const [unlockedNames, setUnlockedNames] = useState<string[]>([]);
+  const [earnedGold, setEarnedGold] = useState<{ amount: number; capped: boolean } | null>(null);
 
   const handleGameEnd = useCallback(
     (finalState: GameState, history: GameState[]) => {
       saveMatchRecord(mode, history);
       if (mode.kind === 'practice') {
         const outcome = finalState.draw ? 'draw' : finalState.winner === 0 ? 'win' : 'lose';
-        const { newlyUnlocked } = recordPracticeMatch(mode.difficulty, outcome, finalState.moveCount);
-        if (newlyUnlocked.length > 0) {
-          const skinMap = new Map(allSkins().map((s) => [s.id, s.name]));
-          setUnlockedNames(newlyUnlocked.map((id) => skinMap.get(id) ?? id));
-          window.setTimeout(() => playUnlock(), 900);
+        recordPracticeMatch(mode.difficulty, outcome, finalState.moveCount);
+        if (outcome === 'win') {
+          const { earned, capped } = grantAiWinGold(mode.difficulty);
+          setEarnedGold({ amount: earned, capped });
+          if (earned > 0) window.setTimeout(() => playUnlock(), 900);
         }
       } else {
         recordLocalMatch();
@@ -93,7 +94,7 @@ export function GameScreen({
     if (!gameOver) {
       setShowResult(false);
       setReplaying(false);
-      setUnlockedNames([]);
+      setEarnedGold(null);
       return;
     }
     const delay = state.winner !== null ? 2150 : 1100;
@@ -367,10 +368,14 @@ export function GameScreen({
               </div>
             )}
 
-            {unlockedNames.length > 0 && (
+            {earnedGold && (
               <div className="unlock-banner">
                 <IconTrophy size={15} />
-                <span>새 스킨 해금: {unlockedNames.join(', ')}</span>
+                <span>
+                  {earnedGold.amount > 0
+                    ? `보상 획득: +${earnedGold.amount}G`
+                    : '오늘의 AI 골드 상한(15G)에 도달했습니다'}
+                </span>
               </div>
             )}
 

@@ -1,15 +1,21 @@
 import { useCallback, useEffect, useState, type CSSProperties } from 'react';
-import { playCardSelect, playClimaxImpact, playPlace } from '../audio/sound';
+import { playCardSelect, playClimaxImpact, playPlace, playUnlock } from '../audio/sound';
 import { addClock } from '../game/engine';
+import { getSkinPrice, type AdRewardResult } from '../game/economy';
 import { getSkin, skinsBySlot } from '../skins/registry';
 import type { Loadout, Skin, SkinSlot } from '../skins/types';
+import type { UserProfile } from '../storage/profile';
 import { cls } from '../util';
-import { IconCheck, IconLock, IconPlay, IconX } from './Icons';
+import { IconCheck, IconPlay, IconX } from './Icons';
 
 interface Props {
   loadout: Loadout;
   owned: Set<string>;
+  profile: UserProfile;
   onEquip: (slot: SkinSlot, id: string) => void;
+  onPurchase: (skin: Skin) => boolean;
+  onClaimAd: () => AdRewardResult;
+  onToggleSandbox: (enabled: boolean) => void;
   onClose: () => void;
 }
 
@@ -30,13 +36,23 @@ const RARITY_LABEL = {
 
 const DEMO_ADDED = 5;
 
-export function SkinModal({ loadout, owned, onEquip, onClose }: Props) {
+export function SkinModal({
+  loadout,
+  owned,
+  profile,
+  onEquip,
+  onPurchase,
+  onClaimAd,
+  onToggleSandbox,
+  onClose,
+}: Props) {
   const [tab, setTab] = useState<SkinSlot>('place');
   const [demoPrev, setDemoPrev] = useState<number>(9);
   const [demoVal, setDemoVal] = useState<number>(2);
   const [demoSeq, setDemoSeq] = useState<number>(1);
   const [demoClimax, setDemoClimax] = useState<boolean>(false);
   const [cardSelected, setCardSelected] = useState<boolean>(false);
+  const [adBanner, setAdBanner] = useState<string | null>(null);
 
   const equippedCard = getSkin('card', loadout.card);
   const equippedPlace = getSkin('place', loadout.place);
@@ -70,6 +86,24 @@ export function SkinModal({ loadout, owned, onEquip, onClose }: Props) {
     [demoClimax, equippedPlace],
   );
 
+  const handleAdSupply = () => {
+    const res = onClaimAd();
+    if (res.kind === 'skin' && !res.duplicate) {
+      playUnlock();
+      setAdBanner(`★ 3% 잭팟! [${res.skin.name}] 스킨 획득!`);
+    } else if (res.kind === 'skin' && res.duplicate) {
+      playUnlock();
+      setAdBanner(`중복 스킨 [${res.skin.name}] → +${res.gold}G 환급!`);
+    } else {
+      playCardSelect();
+      setAdBanner(
+        res.heartsRestored > 0
+          ? `광고 보급: +${res.gold}G & 참가권 회복`
+          : `광고 보급: +${res.gold}G 획득`,
+      );
+    }
+  };
+
   const items = skinsBySlot(tab);
   const CardOrnament = equippedCard.Ornament;
   const PlaceEffect = equippedPlace.Effect;
@@ -79,13 +113,46 @@ export function SkinModal({ loadout, owned, onEquip, onClose }: Props) {
       <div className="modal-sheet skin-sheet" onClick={(e) => e.stopPropagation()}>
         <header className="modal-head">
           <div>
-            <p className="modal-kicker">ATELIER · 실시간 시연</p>
+            <p className="modal-kicker">ATELIER · 실시간 시연 &amp; 상점</p>
             <h2 id="skin-title">시계 공방 · 스킨</h2>
           </div>
           <button type="button" className="icon-btn" onClick={onClose} aria-label="스킨 닫기">
             <IconX />
           </button>
         </header>
+
+        {/* 골드 지갑 & 광고 보급 바 */}
+        <div className="shop-bar">
+          <span className="pill-gold">
+            <i>◈</i> {profile.gold}G
+          </span>
+          <button
+            type="button"
+            id="btn-ad-supply"
+            className="stage-chip play"
+            onClick={handleAdSupply}
+            title="광고 시청 시뮬레이션: 3% 스킨 직뽑 / 97% +1~3G + 참가권 회복"
+          >
+            광고 보급 (3% 스킨 · +1~3G)
+          </button>
+          <button
+            type="button"
+            className={cls('stage-chip', profile.sandboxUnlockAll && 'active')}
+            onClick={() => {
+              playCardSelect();
+              onToggleSandbox(!profile.sandboxUnlockAll);
+            }}
+            title="개발/테스트용 전체 스킨 무료 체험 모드 전환"
+          >
+            {profile.sandboxUnlockAll ? '전체 체험 ON' : '상점 모드'}
+          </button>
+        </div>
+
+        {adBanner && (
+          <div className="ad-result-banner" role="status">
+            {adBanner}
+          </div>
+        )}
 
         {/* 인터랙티브 라이브 시연 스테이지 */}
         <div className="skin-stage">
@@ -154,11 +221,7 @@ export function SkinModal({ loadout, owned, onEquip, onClose }: Props) {
               >
                 슬로우
               </button>
-              <button
-                type="button"
-                className="stage-chip play"
-                onClick={() => triggerDemo()}
-              >
+              <button type="button" className="stage-chip play" onClick={() => triggerDemo()}>
                 <IconPlay size={11} /> 재생
               </button>
             </div>
@@ -187,19 +250,27 @@ export function SkinModal({ loadout, owned, onEquip, onClose }: Props) {
           {items.map((skin) => {
             const isOwned = owned.has(skin.id);
             const isEquipped = loadout[skin.slot] === skin.id;
+            const price = getSkinPrice(skin);
+            const canBuy = !isOwned && profile.gold >= price;
+
             return (
               <button
                 key={skin.id}
                 type="button"
-                disabled={!isOwned}
-                className={cls('skin-item', isEquipped && 'equipped', !isOwned && 'locked')}
+                disabled={!isOwned && !canBuy}
+                className={cls('skin-item', isEquipped && 'equipped', !isOwned && !canBuy && 'locked')}
                 onClick={() => {
-                  if (!isOwned) return;
-                  onEquip(skin.slot, skin.id);
-                  if (skin.slot === 'place') {
-                    triggerDemo(skin);
-                  } else {
-                    playCardSelect();
+                  if (isOwned) {
+                    onEquip(skin.slot, skin.id);
+                    if (skin.slot === 'place') triggerDemo(skin);
+                    else playCardSelect();
+                    return;
+                  }
+                  if (canBuy && onPurchase(skin)) {
+                    playUnlock();
+                    onEquip(skin.slot, skin.id);
+                    setAdBanner(`[${skin.name}] 구매 완료! (-${price}G)`);
+                    if (skin.slot === 'place') triggerDemo(skin);
                   }
                 }}
               >
@@ -231,18 +302,20 @@ export function SkinModal({ loadout, owned, onEquip, onClose }: Props) {
                     <strong>{skin.name}</strong>
                     <em className={`rarity ${skin.rarity}`}>{RARITY_LABEL[skin.rarity]}</em>
                   </span>
-                  <small>{isOwned ? skin.desc : `해금 조건: ${skin.unlockHint ?? '업적 달성'}`}</small>
+                  <small>{skin.desc}</small>
                 </span>
 
                 <span className="skin-state">
-                  {!isOwned ? (
-                    <IconLock size={16} />
-                  ) : isEquipped ? (
+                  {isEquipped ? (
                     <span className="equipped-tag">
                       <IconCheck size={14} /> 장착 중
                     </span>
-                  ) : (
+                  ) : isOwned ? (
                     <span className="equip-tag">장착</span>
+                  ) : (
+                    <span className={cls('buy-tag', canBuy && 'affordable')}>
+                      ◈ {price}G
+                    </span>
                   )}
                 </span>
               </button>

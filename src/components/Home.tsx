@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { playCardSelect } from '../audio/sound';
 import { DIFFICULTIES, type Difficulty } from '../game/ai';
+import { DAILY_HEARTS, RP_TO_PROMOTE, TIERS } from '../game/economy';
 import type { UserPrefs } from '../storage/prefs';
+import type { UserProfile } from '../storage/profile';
 import type { PlayerStats } from '../storage/stats';
 import { cls } from '../util';
 import {
@@ -20,6 +22,7 @@ import {
 
 interface Props {
   stats: PlayerStats;
+  profile: UserProfile;
   prefs: UserPrefs;
   ownedSkinsCount: number;
   totalSkinsCount: number;
@@ -42,6 +45,7 @@ const TIER_DOTS: Record<Difficulty, number> = {
 
 export function Home({
   stats,
+  profile,
   prefs,
   ownedSkinsCount,
   totalSkinsCount,
@@ -57,38 +61,53 @@ export function Home({
   const [picking, setPicking] = useState(false);
   const totalGames = stats.wins + stats.losses + stats.draws;
   const winRate = totalGames > 0 ? Math.round((stats.wins / totalGames) * 100) : 0;
+  const tier = TIERS[profile.tierIdx] ?? TIERS[0];
 
   return (
     <main className="home">
       <div className="home-card">
         <div className="home-top-tools">
-          <button
-            type="button"
-            className="icon-btn"
-            onClick={onOpenRules}
-            aria-label="게임 규칙"
-            title="게임 규칙"
-          >
-            <IconHelp />
-          </button>
-          <button
-            type="button"
-            className="icon-btn"
-            onClick={onToggleMute}
-            aria-label={prefs.muted ? '소리 켜기' : '소리 끄기'}
-            title={prefs.muted ? '소리 켜기' : '소리 끄기'}
-          >
-            {prefs.muted ? <IconVolumeOff /> : <IconVolumeOn />}
-          </button>
-          <button
-            type="button"
-            className="icon-btn"
-            onClick={onOpenSettings}
-            aria-label="설정"
-            title="설정"
-          >
-            <IconSliders />
-          </button>
+          <div className="profile-pills" aria-label="내 티어, 골드, 일일 참가권">
+            <span className="pill-tier" title={tier.zeroSum ? '최상위 제로섬 랭킹' : `${RP_TO_PROMOTE}P 달성 시 승급`}>
+              <strong>{tier.short}</strong>
+              <em>{tier.zeroSum ? `${profile.rp}P` : `${profile.rp}/${RP_TO_PROMOTE}`}</em>
+            </span>
+            <span className="pill-gold" title="보유 골드 (스킨 구매)">
+              <i>◈</i> {profile.gold}G
+            </span>
+            <span className="pill-hearts" title="일일 랭크전 참가권 (매일 자정 3개 회복, 이월 불가)">
+              <i>♥</i> {profile.hearts}/{DAILY_HEARTS}
+            </span>
+          </div>
+          <div className="tool-icons">
+            <button
+              type="button"
+              className="icon-btn sm"
+              onClick={onOpenRules}
+              aria-label="게임 규칙"
+              title="게임 규칙"
+            >
+              <IconHelp size={16} />
+            </button>
+            <button
+              type="button"
+              className="icon-btn sm"
+              onClick={onToggleMute}
+              aria-label={prefs.muted ? '소리 켜기' : '소리 끄기'}
+              title={prefs.muted ? '소리 켜기' : '소리 끄기'}
+            >
+              {prefs.muted ? <IconVolumeOff size={16} /> : <IconVolumeOn size={16} />}
+            </button>
+            <button
+              type="button"
+              className="icon-btn sm"
+              onClick={onOpenSettings}
+              aria-label="설정"
+              title="설정"
+            >
+              <IconSliders size={16} />
+            </button>
+          </div>
         </div>
 
         {/* 정밀 천문시계 엠블럼 */}

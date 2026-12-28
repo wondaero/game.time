@@ -18,6 +18,13 @@ import {
   type MatchRecord,
 } from './storage/history';
 import { usePrefs } from './storage/prefs';
+import {
+  claimAdSupply,
+  loadProfile,
+  purchaseSkin,
+  setSandboxUnlockAll,
+  type UserProfile,
+} from './storage/profile';
 import { loadStats } from './storage/stats';
 
 type ModalKind = 'rules' | 'skins' | 'settings' | 'history' | null;
@@ -27,6 +34,7 @@ export function App() {
   const [replayRecord, setReplayRecord] = useState<MatchRecord | null>(null);
   const [modal, setModal] = useState<ModalKind>(null);
   const [stats, setStats] = useState(() => loadStats());
+  const [profile, setProfile] = useState<UserProfile>(() => loadProfile());
   const [historyList, setHistoryList] = useState<MatchRecord[]>(() => loadMatchHistory());
   const { prefs, updatePrefs } = usePrefs();
   const { loadout, owned, equip, refresh } = useLoadout();
@@ -42,6 +50,7 @@ export function App() {
 
   const handleStatsUpdated = useCallback(() => {
     setStats(loadStats());
+    setProfile(loadProfile());
     setHistoryList(loadMatchHistory());
     refresh();
   }, [refresh]);
@@ -86,6 +95,7 @@ export function App() {
       ) : !mode ? (
         <Home
           stats={stats}
+          profile={profile}
           prefs={prefs}
           ownedSkinsCount={ownedVisibleCount}
           totalSkinsCount={totalVisibleSkins}
@@ -93,7 +103,10 @@ export function App() {
           onPractice={(difficulty) => setMode({ kind: 'practice', difficulty })}
           onLocal={() => setMode({ kind: 'local' })}
           onOpenRules={() => setModal('rules')}
-          onOpenSkins={() => setModal('skins')}
+          onOpenSkins={() => {
+            setProfile(loadProfile());
+            setModal('skins');
+          }}
           onOpenHistory={() => {
             setHistoryList(loadMatchHistory());
             setModal('history');
@@ -122,7 +135,24 @@ export function App() {
         <SkinModal
           loadout={loadout}
           owned={owned}
+          profile={profile}
           onEquip={equip}
+          onPurchase={(s) => {
+            const { ok, profile: next } = purchaseSkin(s);
+            setProfile(next);
+            refresh();
+            return ok;
+          }}
+          onClaimAd={() => {
+            const { profile: next, reward } = claimAdSupply();
+            setProfile(next);
+            refresh();
+            return reward;
+          }}
+          onToggleSandbox={(enabled) => {
+            setProfile(setSandboxUnlockAll(enabled));
+            refresh();
+          }}
           onClose={() => setModal(null)}
         />
       )}
