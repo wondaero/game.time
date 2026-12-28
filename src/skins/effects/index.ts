@@ -4,6 +4,8 @@ import {
   playMergeSound,
   playMorphSound,
   playPlace,
+  playSandfallSound,
+  playShatterSound,
   playSparkSound,
   playStampSound,
   playStardustSound,
@@ -15,6 +17,7 @@ import { MergeEffect } from './MergeEffect';
 import { SparkBurstEffect, StardustEffect } from './ParticleEffects';
 import { ParticleMorphEffect } from './ParticleMorphEffect';
 import { SplitFlapEffect } from './SplitFlapEffect';
+import { SandfallEffect, ShatterEffect } from './TileCollapseEffect';
 
 /**
  * 시스템 강제 배치 전용 이펙트 (유저 장착 슬롯 아님)
@@ -47,6 +50,32 @@ export const PLACE_SKINS: Skin[] = [
     replacesNumber: true,
     Effect: PopEffect,
     playSound: playPlace,
+  },
+  {
+    id: 'place.sandfall',
+    slot: 'place',
+    name: '모래 붕괴',
+    desc: '옛 타일 전체가 모래 입자로 쏟아져 내리며 아래의 새 숫자가 드러남',
+    rarity: 'legendary',
+    unlockHint: '고수 AI 1승 달성',
+    className: 'fx-place-sandfall',
+    durationMs: 640,
+    replacesNumber: true,
+    Effect: SandfallEffect,
+    playSound: playSandfallSound,
+  },
+  {
+    id: 'place.shatter',
+    slot: 'place',
+    name: '파편 비산',
+    desc: '옛 타일이 작은 파편으로 깨져 사방으로 흩어지며 새 숫자가 드러남',
+    rarity: 'epic',
+    unlockHint: '중급 AI 1승 달성',
+    className: 'fx-place-shatter',
+    durationMs: 640,
+    replacesNumber: true,
+    Effect: ShatterEffect,
+    playSound: playShatterSound,
   },
   {
     id: 'place.morph',

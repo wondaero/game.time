@@ -193,6 +193,81 @@ export function playMorphSound(value: number, isSecondPlayer: boolean) {
   tone(ac, root * 2, 0.3, 0.18, 0.03, 'triangle');
 }
 
+/** 모래 붕괴: 부드럽게 쏟아지는 모래입자 + 새 타일 리빌 차임 */
+export function playSandfallSound(value: number, isSecondPlayer: boolean) {
+  const ac = getCtx();
+  if (!ac) return;
+  const base = CLOCK_SCALE[((value - 1) % 12 + 12) % 12] ?? 440;
+  const root = isSecondPlayer ? base * 1.12 : base;
+
+  const dur = 0.36;
+  const bufSize = Math.floor(ac.sampleRate * dur);
+  const buf = ac.createBuffer(1, bufSize, ac.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < bufSize; i++) {
+    const env = Math.sin((i / bufSize) * Math.PI);
+    data[i] = (Math.random() * 2 - 1) * env;
+  }
+  const src = ac.createBufferSource();
+  src.buffer = buf;
+
+  const filter = ac.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.frequency.setValueAtTime(3200, ac.currentTime);
+  filter.frequency.exponentialRampToValueAtTime(1100, ac.currentTime + dur);
+  filter.Q.value = 1.1;
+
+  const gain = ac.createGain();
+  gain.gain.setValueAtTime(0.0001, ac.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.06, ac.currentTime + 0.04);
+  gain.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + dur);
+
+  src.connect(filter);
+  filter.connect(gain);
+  gain.connect(ac.destination);
+  src.start(ac.currentTime);
+
+  tone(ac, root, 0.14, 0.3, 0.08, 'sine');
+  tone(ac, root * 1.5, 0.18, 0.2, 0.035, 'triangle');
+}
+
+/** 파편 비산: 날카로운 타일 파쇄 + 파편 흩어짐 + 리빌 공명 */
+export function playShatterSound(value: number, isSecondPlayer: boolean) {
+  const ac = getCtx();
+  if (!ac) return;
+  const base = CLOCK_SCALE[((value - 1) % 12 + 12) % 12] ?? 440;
+  const root = isSecondPlayer ? base * 1.12 : base;
+
+  // 순간 충격 노이즈
+  const dur = 0.16;
+  const bufSize = Math.floor(ac.sampleRate * dur);
+  const buf = ac.createBuffer(1, bufSize, ac.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < bufSize; i++) {
+    data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufSize, 2.2);
+  }
+  const src = ac.createBufferSource();
+  src.buffer = buf;
+
+  const hp = ac.createBiquadFilter();
+  hp.type = 'highpass';
+  hp.frequency.setValueAtTime(1800, ac.currentTime);
+
+  const gain = ac.createGain();
+  gain.gain.setValueAtTime(0.085, ac.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + dur);
+
+  src.connect(hp);
+  hp.connect(gain);
+  gain.connect(ac.destination);
+  src.start(ac.currentTime);
+
+  // 크리스탈 파편음 + 본 음
+  tone(ac, 2600, 0, 0.055, 0.045, 'triangle', 1400);
+  tone(ac, 3400, 0.025, 0.05, 0.03, 'sine', 1900);
+  tone(ac, root, 0.05, 0.28, 0.085, 'sine');
+}
+
 /** 시간 뒤틀림 (시스템 강제 배치) */
 export function playWarp() {
   const ac = getCtx();

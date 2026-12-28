@@ -74,11 +74,13 @@ export function getUnlockedSkinIds(stats: PlayerStats): Set<string> {
     unlocked.add('card.ivory');
     unlocked.add('place.clockwork');
     unlocked.add('place.spark');
+    unlocked.add('place.shatter');
   }
   if (stats.cleared.advanced >= 1 || stats.cleared.master >= 1) {
     unlocked.add('board.celestial');
     unlocked.add('card.clockwork');
     unlocked.add('place.merge');
+    unlocked.add('place.sandfall');
   }
   if (stats.wins >= 3) unlocked.add('number.mono');
   if (stats.wins >= 5) unlocked.add('place.stamp');

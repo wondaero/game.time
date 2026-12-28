@@ -3161,6 +3161,24 @@ button:focus-visible {
   opacity: 0;
 }
 
+/* 12. TileCollapseEffect (place.sandfall / place.shatter — 2레이어 옛 타일 붕괴 리빌) */
+.pfx-collapse {
+  overflow: visible;
+}
+.pfx-collapse-new {
+  position: relative;
+  z-index: 1;
+}
+.pfx-collapse-canvas {
+  position: absolute;
+  width: 180%;
+  height: 230%;
+  left: -40%;
+  top: -35%;
+  z-index: 4;
+  pointer-events: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
