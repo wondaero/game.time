@@ -268,6 +268,18 @@ export function playShatterSound(value: number, isSecondPlayer: boolean) {
   tone(ac, root, 0.05, 0.28, 0.085, 'sine');
 }
 
+/** 중심 수렴: 안쪽으로 빨려 들어가는 역스윕 + 리빌 차임 */
+export function playImplodeSound(value: number, isSecondPlayer: boolean) {
+  const ac = getCtx();
+  if (!ac) return;
+  const base = CLOCK_SCALE[((value - 1) % 12 + 12) % 12] ?? 440;
+  const root = isSecondPlayer ? base * 1.12 : base;
+  tone(ac, 240, 0, 0.22, 0.055, 'sine', 760);
+  tone(ac, 520, 0.04, 0.18, 0.035, 'triangle', 1180);
+  tone(ac, root, 0.16, 0.3, 0.085, 'sine');
+  tone(ac, root * 2, 0.18, 0.16, 0.028, 'triangle');
+}
+
 /** 시간 뒤틀림 (시스템 강제 배치) */
 export function playWarp() {
   const ac = getCtx();
