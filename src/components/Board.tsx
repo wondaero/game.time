@@ -178,6 +178,81 @@ export function Board({
               })}
             </div>
           )}
+
+          {/* 보드 상단 중앙 고정 핀조명 스윕 오버레이 (place.spotlight) */}
+          {(() => {
+            const spot = state.placements.find(
+              (p) => p.by !== 'system' && placeSkin[p.by]?.id === 'place.spotlight',
+            );
+            if (!spot || spot.by === 'system') return null;
+            const ox = 50;
+            const oy = -28;
+            const [tx, ty] = tileCenter(spot.tileIdx);
+            const dx = tx - ox;
+            const dy = ty - oy;
+            const dist = Math.hypot(dx, dy);
+            const targetDeg = (-Math.atan2(dx, dy) * 180) / Math.PI;
+            const startDeg = tx >= 50 ? 34 : -34;
+            const gradId = `board-spot-grad-${state.seq}`;
+            const poolId = `board-spot-pool-${state.seq}`;
+            const isP2 = spot.by === 1;
+            return (
+              <svg
+                key={`spot-${state.seq}`}
+                className={cls('board-spotlight-svg', `by-${spot.by}`, climax && 'climax')}
+                viewBox="0 0 100 100"
+                aria-hidden
+              >
+                <defs>
+                  <linearGradient id={gradId} x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stopColor={isP2 ? '#d7faff' : '#fff8dc'} stopOpacity="0" />
+                    <stop offset="28%" stopColor={isP2 ? '#a0eeff' : '#fff0c0'} stopOpacity="0.28" />
+                    <stop offset="86%" stopColor={isP2 ? '#82e4fc' : '#ffe8a8'} stopOpacity="0.54" />
+                    <stop offset="100%" stopColor={isP2 ? '#82e4fc' : '#ffe8a8'} stopOpacity="0" />
+                  </linearGradient>
+                  <radialGradient id={poolId} cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stopColor={isP2 ? '#ebfdff' : '#fffce8'} stopOpacity="0.72" />
+                    <stop offset="46%" stopColor={isP2 ? '#87e8fc' : '#ffebac'} stopOpacity="0.44" />
+                    <stop offset="72%" stopColor={isP2 ? '#5fcdf2' : '#ffda82'} stopOpacity="0.14" />
+                    <stop offset="100%" stopColor={isP2 ? '#5fc8f0' : '#ffd278'} stopOpacity="0" />
+                  </radialGradient>
+                </defs>
+
+                {/* 상단 중앙에서 반대쪽→목표 칸으로 훑고 락온되는 원뿔 빔 */}
+                <g
+                  className="board-spot-beam-group"
+                  style={
+                    {
+                      transformOrigin: `${ox}px ${oy}px`,
+                      '--spot-start': `${startDeg}deg`,
+                      '--spot-target': `${targetDeg}deg`,
+                    } as CSSProperties
+                  }
+                >
+                  <polygon
+                    points={`${ox - 2.6},${oy} ${ox + 2.6},${oy} ${ox + 18.5},${oy + dist + 8} ${ox - 18.5},${oy + dist + 8}`}
+                    fill={`url(#${gradId})`}
+                  />
+                </g>
+
+                {/* 빔이 락온되는 순간 목표 타일을 덮는 원형 스포트라이트 풀 (~2칸 지름) */}
+                <g
+                  className="board-spot-pool-group"
+                  style={{ transformOrigin: `${tx}px ${ty}px` } as CSSProperties}
+                >
+                  <circle cx={tx} cy={ty} r="19" fill={`url(#${poolId})`} />
+                  <circle
+                    cx={tx}
+                    cy={ty}
+                    r="14.5"
+                    fill="none"
+                    stroke={isP2 ? 'rgba(180,244,255,0.68)' : 'rgba(255,242,198,0.68)'}
+                    strokeWidth="0.65"
+                  />
+                </g>
+              </svg>
+            );
+          })()}
         </div>
       </div>
     </div>

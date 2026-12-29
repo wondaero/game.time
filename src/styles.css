@@ -3540,6 +3540,75 @@ button:focus-visible {
 .tile.fx-place-spotlight {
   z-index: 6;
 }
+/* 실제 보드에서는 보드 상단 중앙에서 훑고 내려오는 .board-spotlight-svg가 담당 */
+.board .pfx-spot-beam,
+.board .pfx-spot-pool,
+.board .pfx-spot-rim {
+  display: none;
+}
+.board-spotlight-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 9;
+  mix-blend-mode: screen;
+}
+.app-shell[data-theme='light'] .board-spotlight-svg {
+  mix-blend-mode: normal;
+}
+.board-spotlight-svg.climax {
+  --fx-mul: 2.2;
+}
+.board-spot-beam-group {
+  animation: board-spot-sweep calc(660ms * var(--fx-mul, 1)) cubic-bezier(0.22, 0.86, 0.3, 1) forwards;
+}
+.board-spot-pool-group {
+  opacity: 0;
+  animation: board-spot-lock calc(660ms * var(--fx-mul, 1)) ease-out forwards;
+}
+@keyframes board-spot-sweep {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--spot-start, 34deg));
+  }
+  12% {
+    opacity: 0.92;
+  }
+  34% {
+    opacity: 1;
+    transform: rotate(var(--spot-target, 0deg));
+  }
+  72% {
+    opacity: 0.9;
+    transform: rotate(var(--spot-target, 0deg));
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--spot-target, 0deg));
+  }
+}
+@keyframes board-spot-lock {
+  0%,
+  24% {
+    opacity: 0;
+    transform: scale(0.55);
+  }
+  36% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  72% {
+    opacity: 0.88;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
 .pfx-spotlight {
   overflow: visible;
   z-index: 6;
