@@ -17,7 +17,7 @@ import { PopEffect, RippleEffect, StampEffect, SystemWarpEffect } from './BasicE
 import { ClockworkEffect } from './ClockworkEffect';
 import { ClockCounterEffect, LinearCounterEffect } from './CounterEffect';
 import { MergeEffect } from './MergeEffect';
-import { SparkBurstEffect, StardustEffect } from './ParticleEffects';
+import { BokehEffect, SparkBurstEffect, StardustEffect } from './ParticleEffects';
 import { ParticleMorphEffect } from './ParticleMorphEffect';
 import { SplitFlapEffect } from './SplitFlapEffect';
 import { ImplodeEffect, SandfallEffect, ShatterEffect } from './TileCollapseEffect';
@@ -156,6 +156,19 @@ export const PLACE_SKINS: Skin[] = [
     durationMs: 600,
     replacesNumber: true,
     Effect: StardustEffect,
+    playSound: playStardustSound,
+  },
+  {
+    id: 'place.bokeh',
+    slot: 'place',
+    name: '보케 빛망울',
+    desc: '타일 주변으로 아웃포커스 빛망울(Bokeh)이 몽환적으로 피어오름',
+    rarity: 'epic',
+    unlockHint: '중급 AI 1승 달성',
+    className: 'fx-place-bokeh',
+    durationMs: 620,
+    replacesNumber: true,
+    Effect: BokehEffect,
     playSound: playStardustSound,
   },
   {

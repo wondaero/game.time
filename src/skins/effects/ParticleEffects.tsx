@@ -89,3 +89,62 @@ export function StardustEffect({ value, by, climax, corners }: PlaceEffectProps)
     </span>
   );
 }
+
+interface BokehOrb {
+  x0: number;
+  y0: number;
+  dx: number;
+  dy: number;
+  size: number;
+  blur: number;
+  delay: number;
+  tone: 0 | 1 | 2;
+}
+
+/** 결정론적 보케 빛망울 14개 (근경/중경/원경 블러 레이어 분리) */
+const BOKEH_ORBS: readonly BokehOrb[] = Array.from({ length: 14 }, (_, i) => {
+  const angle = (i * (360 / 14) + ((i * 23) % 19) - 9) * (Math.PI / 180);
+  const startR = 14 + (i % 3) * 10;
+  const travel = 24 + ((i * 17) % 28);
+  const x0 = Math.round(Math.cos(angle) * startR);
+  const y0 = Math.round(Math.sin(angle) * startR);
+  const dx = Math.round(Math.cos(angle) * (startR + travel));
+  const dy = Math.round(Math.sin(angle) * (startR + travel) - 8); // 미세하게 위로 부유
+  const size = 10 + ((i * 7) % 14); // 10~23px 빛망울
+  const blur = i % 3 === 0 ? 0.6 : i % 3 === 1 ? 1.6 : 2.8;
+  const delay = (i % 5) * 32;
+  const tone = (i % 3) as 0 | 1 | 2;
+  return { x0, y0, dx, dy, size, blur, delay, tone };
+});
+
+/**
+ * 보케 빛망울 이펙트 (place.bokeh)
+ * 카드를 놓은 타일 주변으로 아웃포커스 빛망울(Bokeh)들이 부드럽게 피어오르며 사라진다.
+ */
+export function BokehEffect({ value, by, climax, corners }: PlaceEffectProps) {
+  return (
+    <span className={cls('pfx pfx-bokeh', `by-${by}`, climax && 'climax', corners && 'corners')} aria-hidden>
+      <span className="pfx-bokeh-wash" />
+      <span className="pfx-particles">
+        {BOKEH_ORBS.map((orb, idx) => (
+          <i
+            key={idx}
+            className={cls('pfx-bokeh-orb', `tone-${orb.tone}`)}
+            style={
+              {
+                '--bx0': `${orb.x0}px`,
+                '--by0': `${orb.y0}px`,
+                '--bx1': `${orb.dx}px`,
+                '--by1': `${orb.dy}px`,
+                '--bsize': `${orb.size}px`,
+                '--bblur': `${orb.blur}px`,
+                '--pdelay': `${orb.delay}ms`,
+              } as CSSProperties
+            }
+          />
+        ))}
+      </span>
+      {!corners && <span className="pfx-pop-num">{value}</span>}
+    </span>
+  );
+}

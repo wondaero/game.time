@@ -3412,6 +3412,128 @@ button:focus-visible {
   color: #ffffff;
 }
 
+/* =========================================================
+ * 보케 빛망울 이펙트 (place.bokeh)
+ * ========================================================= */
+.pfx-bokeh {
+  overflow: visible;
+}
+.pfx-bokeh-wash {
+  position: absolute;
+  inset: -14%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 224, 150, 0.34) 0%,
+    rgba(255, 200, 120, 0.12) 48%,
+    rgba(255, 200, 120, 0) 74%
+  );
+  filter: blur(4px);
+  pointer-events: none;
+  animation: pfx-bokeh-wash calc(560ms * var(--fx-mul, 1)) ease-out forwards;
+}
+.pfx-bokeh.by-1 .pfx-bokeh-wash {
+  background: radial-gradient(
+    circle,
+    rgba(130, 232, 245, 0.34) 0%,
+    rgba(110, 210, 240, 0.12) 48%,
+    rgba(110, 210, 240, 0) 74%
+  );
+}
+.pfx-bokeh-orb {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--bsize, 14px);
+  height: var(--bsize, 14px);
+  margin-left: calc(var(--bsize, 14px) * -0.5);
+  margin-top: calc(var(--bsize, 14px) * -0.5);
+  border-radius: 50%;
+  pointer-events: none;
+  filter: blur(var(--bblur, 1.2px));
+  mix-blend-mode: screen;
+  opacity: 0;
+  animation: pfx-bokeh-float calc(580ms * var(--fx-mul, 1)) cubic-bezier(0.22, 0.68, 0.32, 1)
+    calc(var(--pdelay, 0ms) * var(--fx-mul, 1)) forwards;
+}
+.app-shell[data-theme='light'] .pfx-bokeh-orb {
+  mix-blend-mode: normal;
+}
+.pfx-bokeh-orb.tone-0 {
+  background: radial-gradient(
+    circle at 38% 35%,
+    rgba(255, 248, 220, 0.92) 0%,
+    rgba(255, 215, 130, 0.45) 55%,
+    rgba(255, 195, 95, 0.18) 82%,
+    rgba(255, 230, 165, 0.55) 100%
+  );
+  box-shadow: inset 0 0 0 1px rgba(255, 245, 210, 0.55);
+}
+.pfx-bokeh-orb.tone-1 {
+  background: radial-gradient(
+    circle at 38% 35%,
+    rgba(255, 236, 200, 0.85) 0%,
+    rgba(248, 178, 128, 0.42) 58%,
+    rgba(240, 150, 110, 0.14) 84%,
+    rgba(255, 212, 176, 0.48) 100%
+  );
+  box-shadow: inset 0 0 0 1px rgba(255, 224, 190, 0.48);
+}
+.pfx-bokeh-orb.tone-2 {
+  background: radial-gradient(
+    circle at 38% 35%,
+    rgba(235, 252, 255, 0.88) 0%,
+    rgba(145, 224, 246, 0.42) 56%,
+    rgba(110, 195, 235, 0.14) 84%,
+    rgba(195, 242, 255, 0.5) 100%
+  );
+  box-shadow: inset 0 0 0 1px rgba(210, 246, 255, 0.52);
+}
+.pfx-bokeh.by-1 .pfx-bokeh-orb.tone-0 {
+  background: radial-gradient(
+    circle at 38% 35%,
+    rgba(225, 252, 255, 0.92) 0%,
+    rgba(118, 228, 244, 0.46) 55%,
+    rgba(80, 198, 230, 0.18) 82%,
+    rgba(180, 244, 255, 0.55) 100%
+  );
+}
+@keyframes pfx-bokeh-wash {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  28% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}
+@keyframes pfx-bokeh-float {
+  0% {
+    opacity: 0;
+    transform: translate(var(--bx0), var(--by0)) scale(0.45);
+  }
+  26% {
+    opacity: 0.92;
+    transform: translate(
+        calc(var(--bx0) + (var(--bx1) - var(--bx0)) * 0.35),
+        calc(var(--by0) + (var(--by1) - var(--by0)) * 0.35)
+      )
+      scale(1.06);
+  }
+  70% {
+    opacity: 0.65;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--bx1), var(--by1)) scale(0.85);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
