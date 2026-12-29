@@ -3534,6 +3534,132 @@ button:focus-visible {
   }
 }
 
+/* =========================================================
+ * 핀조명 이펙트 (place.spotlight)
+ * ========================================================= */
+.pfx-spotlight {
+  overflow: visible;
+}
+.pfx-spot-beam {
+  position: absolute;
+  left: 50%;
+  bottom: 36%;
+  width: 155%;
+  height: 230%;
+  transform-origin: 50% 0%;
+  transform: translateX(-50%);
+  clip-path: polygon(41% 0%, 59% 0%, 100% 100%, 0% 100%);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 248, 220, 0.04) 0%,
+    rgba(255, 240, 192, 0.34) 45%,
+    rgba(255, 232, 168, 0.56) 86%,
+    rgba(255, 232, 168, 0) 100%
+  );
+  filter: blur(3px);
+  mix-blend-mode: screen;
+  pointer-events: none;
+  animation: pfx-spot-beam calc(600ms * var(--fx-mul, 1)) cubic-bezier(0.16, 0.84, 0.32, 1) forwards;
+}
+.pfx-spotlight.by-1 .pfx-spot-beam {
+  background: linear-gradient(
+    180deg,
+    rgba(215, 250, 255, 0.04) 0%,
+    rgba(160, 238, 255, 0.34) 45%,
+    rgba(130, 228, 252, 0.54) 86%,
+    rgba(130, 228, 252, 0) 100%
+  );
+}
+.pfx-spot-pool {
+  position: absolute;
+  inset: -6%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 252, 232, 0.72) 0%,
+    rgba(255, 232, 162, 0.36) 48%,
+    rgba(255, 210, 120, 0) 74%
+  );
+  mix-blend-mode: screen;
+  pointer-events: none;
+  animation: pfx-spot-pool calc(600ms * var(--fx-mul, 1)) ease-out forwards;
+}
+.pfx-spotlight.by-1 .pfx-spot-pool {
+  background: radial-gradient(
+    circle,
+    rgba(235, 253, 255, 0.72) 0%,
+    rgba(130, 230, 250, 0.36) 48%,
+    rgba(95, 200, 240, 0) 74%
+  );
+}
+.pfx-spot-rim {
+  position: absolute;
+  inset: 4%;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 242, 198, 0.75);
+  box-shadow: 0 0 14px rgba(255, 224, 140, 0.55);
+  pointer-events: none;
+  animation: pfx-spot-rim calc(560ms * var(--fx-mul, 1)) ease-out forwards;
+}
+.pfx-spotlight.by-1 .pfx-spot-rim {
+  border-color: rgba(180, 244, 255, 0.75);
+  box-shadow: 0 0 14px rgba(115, 225, 250, 0.55);
+}
+.app-shell[data-theme='light'] .pfx-spot-beam,
+.app-shell[data-theme='light'] .pfx-spot-pool {
+  mix-blend-mode: normal;
+}
+@keyframes pfx-spot-beam {
+  0% {
+    opacity: 0;
+    transform: translateX(-50%) scaleX(0.35) rotate(-8deg);
+  }
+  20% {
+    opacity: 1;
+    transform: translateX(-50%) scaleX(1.04) rotate(0deg);
+  }
+  65% {
+    opacity: 0.92;
+    transform: translateX(-50%) scaleX(1) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-50%) scaleX(0.75) rotate(0deg);
+  }
+}
+@keyframes pfx-spot-pool {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  18% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  65% {
+    opacity: 0.85;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+@keyframes pfx-spot-rim {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  22% {
+    opacity: 0.95;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.18);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

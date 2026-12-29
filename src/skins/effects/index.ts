@@ -17,7 +17,7 @@ import { PopEffect, RippleEffect, StampEffect, SystemWarpEffect } from './BasicE
 import { ClockworkEffect } from './ClockworkEffect';
 import { ClockCounterEffect, LinearCounterEffect } from './CounterEffect';
 import { MergeEffect } from './MergeEffect';
-import { BokehEffect, SparkBurstEffect, StardustEffect } from './ParticleEffects';
+import { BokehEffect, SparkBurstEffect, SpotlightEffect, StardustEffect } from './ParticleEffects';
 import { ParticleMorphEffect } from './ParticleMorphEffect';
 import { SplitFlapEffect } from './SplitFlapEffect';
 import { ImplodeEffect, SandfallEffect, ShatterEffect } from './TileCollapseEffect';
@@ -170,6 +170,19 @@ export const PLACE_SKINS: Skin[] = [
     replacesNumber: true,
     Effect: BokehEffect,
     playSound: playStardustSound,
+  },
+  {
+    id: 'place.spotlight',
+    slot: 'place',
+    name: '핀조명',
+    desc: '무대 핀조명 빔이 타일 위로 쏟아져 내려 숫자를 환하게 비춤',
+    rarity: 'epic',
+    unlockHint: '중급 AI 1승 달성',
+    className: 'fx-place-spotlight',
+    durationMs: 620,
+    replacesNumber: true,
+    Effect: SpotlightEffect,
+    playSound: playStampSound,
   },
   {
     id: 'place.flap',

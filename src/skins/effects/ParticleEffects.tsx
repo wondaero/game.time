@@ -148,3 +148,18 @@ export function BokehEffect({ value, by, climax, corners }: PlaceEffectProps) {
     </span>
   );
 }
+
+/**
+ * 핀조명 이펙트 (place.spotlight)
+ * 상단에서 무대 핀조명 빔이 타일로 쏟아져 내리며 원형 스포트라이트 풀을 비춘 뒤 서서히 꺼진다.
+ */
+export function SpotlightEffect({ value, by, climax, corners }: PlaceEffectProps) {
+  return (
+    <span className={cls('pfx pfx-spotlight', `by-${by}`, climax && 'climax', corners && 'corners')} aria-hidden>
+      <span className="pfx-spot-beam" />
+      <span className="pfx-spot-pool" />
+      <span className="pfx-spot-rim" />
+      {!corners && <span className="pfx-pop-num">{value}</span>}
+    </span>
+  );
+}
