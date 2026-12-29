@@ -3829,7 +3829,72 @@ button:focus-visible {
 .bg-mote.tower {
   background: radial-gradient(circle, rgba(255, 245, 210, 0.95), rgba(255, 195, 130, 0));
 }
-/* B안(황혼의 시계탑): 조금 더 선명한 애니풍 카드/타일 아웃라인 */
+/* 고화질 일러스트 배경 스테이지 (A안/B안 일러스트 에디션) */
+.bg-art-img {
+  position: absolute;
+  inset: -4%;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  animation: bg-art-breathe 26s ease-in-out infinite alternate;
+}
+.bg-art-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 48%, rgba(6, 9, 18, 0.12) 0%, rgba(6, 9, 18, 0.56) 100%);
+}
+.bg-stage-art.art-tower .bg-art-vignette {
+  background: radial-gradient(circle at 50% 48%, rgba(22, 12, 38, 0.14) 0%, rgba(18, 10, 32, 0.48) 100%);
+}
+@keyframes bg-art-breathe {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.045);
+  }
+}
+/* A안 일러스트(시계 미궁): 고급 황동 이중 베젤 & 각인 타일/카드 */
+.app-shell[data-board='board.labyrinth-art'] .bezel {
+  border: 2px solid rgba(232, 200, 122, 0.62);
+  box-shadow:
+    0 18px 48px rgba(0, 0, 0, 0.72),
+    0 0 24px rgba(232, 200, 122, 0.18),
+    inset 0 0 0 2px rgba(232, 200, 122, 0.22);
+}
+.app-shell[data-board='board.labyrinth-art'] .tile.filled,
+.app-shell[data-board='board.labyrinth-art'] .card {
+  border: 1.5px solid rgba(232, 200, 122, 0.48);
+  box-shadow:
+    0 4px 12px rgba(0, 0, 0, 0.5),
+    inset 0 0 0 1px rgba(255, 232, 170, 0.16);
+}
+.app-shell[data-board='board.labyrinth-art'] .home-card {
+  background: rgba(10, 16, 28, 0.78);
+  backdrop-filter: blur(12px);
+  border-color: rgba(232, 200, 122, 0.34);
+}
+/* B안 일러스트(황혼의 시계탑): 글로시 애니풍 보드·카드 프레임 */
+.app-shell[data-board='board.tower-art'] .bezel {
+  border: 2px solid rgba(255, 224, 148, 0.72);
+  box-shadow:
+    0 18px 46px rgba(18, 8, 36, 0.65),
+    0 0 26px rgba(255, 210, 130, 0.22),
+    inset 0 1px 0 rgba(255, 245, 215, 0.35);
+}
+.app-shell[data-board='board.tower-art'] .tile.filled,
+.app-shell[data-board='board.tower-art'] .card {
+  border: 1.8px solid rgba(255, 224, 148, 0.58);
+  box-shadow:
+    0 5px 14px rgba(20, 8, 38, 0.48),
+    inset 0 1.5px 0 rgba(255, 245, 220, 0.34);
+}
+.app-shell[data-board='board.tower-art'] .home-card {
+  background: rgba(28, 16, 48, 0.72);
+  backdrop-filter: blur(12px);
+  border-color: rgba(255, 224, 148, 0.42);
+}
+/* B안 벡터(황혼의 시계탑): 선명한 애니풍 카드/타일 아웃라인 */
 .app-shell[data-board='board.chronotower'] .tile.filled,
 .app-shell[data-board='board.chronotower'] .card {
   border-width: 1.5px;
