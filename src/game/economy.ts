@@ -75,10 +75,17 @@ export function compareTier(myTierIdx: number, oppTierIdx: number): RelativeTier
 
 /**
  * 랭크전 RP 증감표
- * - 일반 티어: 동급 +10 / -8, 하급 +5 / -10, 상급 +15 / -5
- * - 최상위 티어(제로섬): 동급 +10 / -10, 하급 +5 / -15, 상급 +15 / -5
+ * - 일반 티어(1~11시): 동급 +10 / -8, 하급 +5 / -10, 상급 +15 / -5
+ *   · 멀티라인 보너스: 승자 2줄 2배 / 3줄 3배 / 4줄+ 4배
+ *   · 멀티라인 페널티: 패자 3줄 이상 완패 시 1.5배(반올림), 2줄 이하는 기본 감점
+ * - 최상위 티어(12시 제로섬): 동급 +10 / -10, 하급 +5 / -15, 상급 +15 / -5 (배율 미적용)
  */
-export function calcRankRpDelta(myTierIdx: number, oppTierIdx: number, won: boolean): number {
+export function calcRankRpDelta(
+  myTierIdx: number,
+  oppTierIdx: number,
+  won: boolean,
+  winLineCount = 1,
+): number {
   const rel = compareTier(myTierIdx, oppTierIdx);
   const isTop = TIERS[myTierIdx]?.zeroSum ?? false;
 
@@ -88,9 +95,17 @@ export function calcRankRpDelta(myTierIdx: number, oppTierIdx: number, won: bool
     return won ? 5 : -15;
   }
 
-  if (rel === 'same') return won ? 10 : -8;
-  if (rel === 'higher') return won ? 15 : -5;
-  return won ? 5 : -10;
+  const base =
+    rel === 'same' ? (won ? 10 : -8) : rel === 'higher' ? (won ? 15 : -5) : won ? 5 : -10;
+
+  const lines = Math.max(1, Math.floor(winLineCount));
+  if (won) {
+    return base * Math.min(4, lines);
+  }
+  if (lines >= 3) {
+    return -Math.round(Math.abs(base) * 1.5);
+  }
+  return base;
 }
 
 /** 랭크전 승리 골드: 하급 3G, 동급 5G, 상급 10G */
@@ -102,7 +117,7 @@ export function calcRankGold(myTierIdx: number, oppTierIdx: number, won: boolean
   return 5;
 }
 
-/** AI 대결 승리 골드: 초보 1G, 중급 2G, 고수 3G, 초고수 4G */
+/** AI 대결 승리 골드: 초보 1G, 중급 2G, 고수 3G, 초고수 4G, ??? 5G */
 export const AI_WIN_GOLD: Record<Difficulty, number> = {
   beginner: 1,
   intermediate: 2,
@@ -121,17 +136,18 @@ export interface RankUpdateResult {
 
 /**
  * RP 반영 및 승급/바닥 보호 계산
- * - 100P 이상이면 다음 티어로 승급 (초과분 이월)
- * - 최상위 티어는 100P 상한 없이 무한 누적 (제로섬 랭킹)
- * - 최상위 미만은 0P 바닥 보호
+ * - 60분 이상이면 다음 시간으로 승급 (초과분 이월)
+ * - 최상위 티어(12시)는 상한 없이 무한 누적 (제로섬 랭킹)
+ * - 최상위 미만은 0분 바닥 보호
  */
 export function applyRankResult(
   tierIdx: number,
   rp: number,
   oppTierIdx: number,
   won: boolean,
+  winLineCount = 1,
 ): RankUpdateResult {
-  const delta = calcRankRpDelta(tierIdx, oppTierIdx, won);
+  const delta = calcRankRpDelta(tierIdx, oppTierIdx, won, winLineCount);
   const maxIdx = TIERS.length - 1;
   const isTop = tierIdx >= maxIdx;
 
