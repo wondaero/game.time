@@ -1,6 +1,4 @@
-import type { CSSProperties } from 'react';
 import type { Player } from '../game/engine';
-import type { Skin } from '../skins/types';
 import { cls } from '../util';
 import { TimerBar } from './TimerBar';
 
@@ -16,8 +14,6 @@ interface Props {
   flipped?: boolean;
   status?: string;
   result?: 'win' | 'lose' | 'draw' | null;
-  /** 이 플레이어가 장착한 카드 스킨 */
-  cardSkin?: Skin;
   /** 가이드 모드: 이번 턴에 즉시 승리 가능한 카드 인덱스들 */
   winningCards?: Set<number>;
   /** 0 = 1P(호박색), 1 = 2P/AI(청록) */
@@ -25,9 +21,6 @@ interface Props {
 }
 
 export function PlayerPanel(p: Props) {
-  const Ornament = p.cardSkin?.Ornament;
-  const cardVars = p.cardSkin?.vars as CSSProperties | undefined;
-
   return (
     <section
       className={cls('panel', `p${p.seat}`, p.active && 'active', p.flipped && 'flipped', p.result)}
@@ -50,14 +43,12 @@ export function PlayerPanel(p: Props) {
             <button
               type="button"
               key={cardKey}
-              style={cardVars}
-              className={cls('card', p.cardSkin?.className, isSelected && 'selected', isWinHint && 'guide-win-card')}
+              className={cls('card', isSelected && 'selected', isWinHint && 'guide-win-card')}
               disabled={!p.controllable}
               aria-pressed={isSelected}
               aria-label={`카드 ${i + 1}: 숫자 ${n}${isWinHint ? ' (승리 가능)' : ''}`}
               onClick={() => p.onSelect(i)}
             >
-              {Ornament && <Ornament value={n} selected={isSelected} />}
               {isWinHint && <span className="card-win-tag" aria-hidden>승리</span>}
               <span className="card-corner tl" aria-hidden>{n}</span>
               <span className="card-value">{n}</span>

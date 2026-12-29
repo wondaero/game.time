@@ -251,7 +251,6 @@ export function ReplayView({
         turnStartedAt={0}
         turnDuration={0}
         flipped={false}
-        cardSkin={skin.cardSkin[id]}
         status={
           buildupTarget !== null && buildupCard?.seat === id
             ? '결정타!'

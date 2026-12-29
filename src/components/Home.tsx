@@ -63,8 +63,13 @@ export function Home({
   const [guideMode, setGuideMode] = useState(false);
   const totalGames = stats.wins + stats.losses + stats.draws;
   const winRate = totalGames > 0 ? Math.round((stats.wins / totalGames) * 100) : 0;
-  const tier = TIERS[profile.tierIdx] ?? TIERS[0];
-  const rankTime = formatRankTime(profile.tierIdx, profile.rp);
+  const tier = profile.tierIdx !== null ? (TIERS[profile.tierIdx] ?? TIERS[0]) : null;
+  const rankTime = profile.tierIdx !== null ? formatRankTime(profile.tierIdx, profile.rp) : null;
+  const tierTooltip = !tier
+    ? '언랭크 · 랭크전 배치 전'
+    : tier.zeroSum
+      ? `${tier.name} · 제로섬 랭킹`
+      : `${tier.name} · ${RP_TO_PROMOTE}분 달성 시 다음 시간 승급`;
 
   return (
     <main className="home">
@@ -72,16 +77,12 @@ export function Home({
         <div className="home-top-tools">
           <div className="profile-pills" aria-label="내 티어, 골드, 일일 참가권">
             <span
-              className={`pill-tier grade-${tier.grade}`}
-              title={
-                tier.zeroSum
-                  ? `${tier.name} · 제로섬 랭킹`
-                  : `${tier.name} · ${RP_TO_PROMOTE}분 달성 시 다음 시간 승급`
-              }
+              className={`pill-tier ${tier ? `grade-${tier.grade}` : 'grade-unranked'}`}
+              title={tierTooltip}
             >
               <TierClockBadge tierIdx={profile.tierIdx} rp={profile.rp} size={18} />
-              <strong>{rankTime.main}</strong>
-              <em>{rankTime.sub}</em>
+              <strong>{rankTime ? rankTime.main : '언랭크'}</strong>
+              <em>{rankTime ? rankTime.sub : '배치 전'}</em>
             </span>
             <span className="pill-gold" title="보유 골드 (스킨 구매)">
               <i>◈</i> {profile.gold}G
@@ -121,31 +122,13 @@ export function Home({
           </div>
         </div>
 
-        {/* 정밀 천문시계 엠블럼 */}
-        <div className="crest" aria-hidden="true">
-          <svg viewBox="0 0 120 120" className="crest-svg">
-            <circle cx="60" cy="60" r="56" className="crest-outer" />
-            <circle cx="60" cy="60" r="49" className="crest-inner" />
-            {Array.from({ length: 12 }, (_, i) => {
-              const deg = i * 30;
-              const major = i % 3 === 0;
-              return (
-                <line
-                  key={i}
-                  x1="60"
-                  y1={major ? 14 : 17}
-                  x2="60"
-                  y2={major ? 24 : 22}
-                  transform={`rotate(${deg} 60 60)`}
-                  className={major ? 'crest-tick major' : 'crest-tick'}
-                />
-              );
-            })}
-            <circle cx="60" cy="60" r="30" className="crest-orbit" />
-          </svg>
-          <span className="crest-hand h" />
-          <span className="crest-hand m" />
-          <span className="crest-pivot" />
+        {/* 내 티어 시계 엠블럼 (티어 없음 = 기본 디지털 시계) */}
+        <div
+          className={`crest crest-tier ${tier ? `grade-${tier.grade}` : 'grade-unranked'}`}
+          title={tierTooltip}
+          aria-hidden="true"
+        >
+          <TierClockBadge tierIdx={profile.tierIdx} rp={profile.rp} size={112} variant="hero" />
         </div>
 
         <h1 className="brand-title">시간에 갇힌 자</h1>

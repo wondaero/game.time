@@ -1,5 +1,4 @@
 import type { PlayerId } from '../game/engine';
-import { CARD_SKINS } from './cards';
 import { PLACE_SKINS } from './effects';
 import type { Loadout, Skin, SkinSlot } from './types';
 
@@ -235,11 +234,10 @@ const BOARD_AND_OTHER_SKINS: Skin[] = [
   },
 ];
 
-const SKINS: Skin[] = [...CARD_SKINS, ...PLACE_SKINS, ...BOARD_AND_OTHER_SKINS];
+const SKINS: Skin[] = [...PLACE_SKINS, ...BOARD_AND_OTHER_SKINS];
 const BY_ID = new Map(SKINS.map((s) => [s.id, s]));
 
 export const DEFAULT_LOADOUT: Loadout = {
-  card: 'card.classic',
   place: 'place.pop',
   board: 'board.obsidian',
   number: 'number.classic',
@@ -259,7 +257,6 @@ export function getSkin(slot: SkinSlot, id: string | undefined): Skin {
 export interface SkinView {
   theme: 'dark' | 'light';
   vars: Record<string, string>;
-  cardSkin: [Skin, Skin];
   placeSkin: [Skin, Skin];
   winFx: (winner: PlayerId) => string;
   loseFx: string;
@@ -272,7 +269,6 @@ export function resolveSkinView(viewer: Loadout, players: [Loadout, Loadout]): S
   return {
     theme: boardSkin.theme ?? 'dark',
     vars: { ...boardSkin.vars, ...numberSkin.vars },
-    cardSkin: [getSkin('card', players[0].card), getSkin('card', players[1].card)],
     placeSkin: [getSkin('place', players[0].place), getSkin('place', players[1].place)],
     winFx: (winner) => fx('win', players[winner]),
     loseFx: fx('lose', viewer),

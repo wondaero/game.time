@@ -15,7 +15,8 @@ const KEY = 'game-time.profile.v1';
 
 export interface UserProfile {
   gold: number;
-  tierIdx: number;
+  /** null = 언랭크(티어 없음), 0~11 = 1시~12시 */
+  tierIdx: number | null;
   rp: number;
   hearts: number;
   /** 마지막 일일 리셋 날짜 (KST YYYY-MM-DD) */
@@ -29,7 +30,6 @@ export interface UserProfile {
 }
 
 const DEFAULT_OWNED = [
-  DEFAULT_LOADOUT.card,
   DEFAULT_LOADOUT.place,
   DEFAULT_LOADOUT.board,
   DEFAULT_LOADOUT.number,
@@ -43,7 +43,7 @@ const DEFAULT_OWNED = [
 function createInitialProfile(today: string): UserProfile {
   return {
     gold: 0,
-    tierIdx: 0,
+    tierIdx: null,
     rp: 0,
     hearts: DAILY_HEARTS,
     lastResetDate: today,

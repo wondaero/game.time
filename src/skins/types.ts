@@ -5,9 +5,8 @@ import type { Cell, PlayerId } from '../game/engine';
  * 플러그인형 스킨 아키텍처
  *
  * 슬롯별 소유/표시 규칙:
- *  - card   : 손패 카드 외형 (온라인 대전 시 상대 화면에도 내 카드 외형이 보임)
  *  - place  : 카드를 보드에 놓을 때의 연출 컴포넌트 + 사운드 (상대 화면에도 보임)
- *  - board  : 보드/배경 테마 (보는 사람 본인 화면 전용)
+ *  - board  : 보드 · 카드 통합 테마 (판, 타일, 손패 카드 일체화, 보는 사람 본인 화면 전용)
  *  - number : 보드/카드 숫자 서체 (보는 사람 본인 화면 전용)
  *  - win    : 승리 시 3칸 강조 연출 (승자의 스킨이 양쪽에 보임)
  *  - lose   : 패배 모달 연출 (진 사람 본인 화면 전용)
@@ -17,8 +16,8 @@ import type { Cell, PlayerId } from '../game/engine';
  *  - 연출 종료 후 타일은 항상 깔끔한 아라비아 숫자 가독성 유지
  */
 
-export type SkinSlot = 'card' | 'place' | 'board' | 'number' | 'win' | 'lose';
-export const SKIN_SLOTS: SkinSlot[] = ['card', 'place', 'board', 'number', 'win', 'lose'];
+export type SkinSlot = 'place' | 'board' | 'number' | 'win' | 'lose';
+export const SKIN_SLOTS: SkinSlot[] = ['place', 'board', 'number', 'win', 'lose'];
 
 export type Rarity = 'common' | 'rare' | 'epic' | 'legendary';
 
@@ -33,11 +32,6 @@ export interface PlaceEffectProps {
   corners: boolean;
 }
 
-export interface CardOrnamentProps {
-  value: number;
-  selected: boolean;
-}
-
 export interface Skin {
   id: string;
   slot: SkinSlot;
@@ -50,9 +44,9 @@ export interface Skin {
   theme?: 'dark' | 'light';
   /** 미리보기 스와치 색 [바탕, 표면, 포인트] */
   swatch?: [string, string, string];
-  /** board / number / card: CSS 변수 주입 */
+  /** board / number: CSS 변수 주입 */
   vars?: Record<`--${string}`, string>;
-  /** card / place / win / lose: CSS 클래스 */
+  /** place / win / lose: CSS 클래스 */
   className?: string;
   /** place: 일반 착수 연출 시간(ms) */
   durationMs?: number;
@@ -62,8 +56,6 @@ export interface Skin {
   Effect?: ComponentType<PlaceEffectProps>;
   /** place: 선택적 전용 사운드 훅 */
   playSound?: (value: number, isSecondPlayer: boolean) => void;
-  /** card: 카드 내부 장식/프레임 오버레이 React 컴포넌트 */
-  Ornament?: ComponentType<CardOrnamentProps>;
 }
 
 /** 슬롯별 장착 스킨 ID */

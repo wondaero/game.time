@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { playCardSelect, playClimaxImpact, playPlace, playUnlock } from '../audio/sound';
 import { addClock } from '../game/engine';
 import { getSkinPrice, type AdRewardResult } from '../game/economy';
@@ -21,8 +21,7 @@ interface Props {
 
 const TABS: { slot: SkinSlot; label: string }[] = [
   { slot: 'place', label: '착수 이펙트' },
-  { slot: 'card', label: '카드 스타일' },
-  { slot: 'board', label: '보드 테마' },
+  { slot: 'board', label: '보드 · 카드' },
   { slot: 'number', label: '숫자 서체' },
   { slot: 'win', label: '승리 연출' },
 ];
@@ -54,7 +53,7 @@ export function SkinModal({
   const [cardSelected, setCardSelected] = useState<boolean>(false);
   const [adBanner, setAdBanner] = useState<string | null>(null);
 
-  const equippedCard = getSkin('card', loadout.card);
+  const equippedBoard = getSkin('board', loadout.board);
   const equippedPlace = getSkin('place', loadout.place);
 
   useEffect(() => {
@@ -105,7 +104,6 @@ export function SkinModal({
   };
 
   const items = skinsBySlot(tab);
-  const CardOrnament = equippedCard.Ornament;
   const PlaceEffect = equippedPlace.Effect;
 
   return (
@@ -159,15 +157,13 @@ export function SkinModal({
           <div className="stage-scene">
             <button
               type="button"
-              className={cls('card stage-card', equippedCard.className, cardSelected && 'selected')}
-              style={equippedCard.vars as CSSProperties | undefined}
+              className={cls('card stage-card', cardSelected && 'selected')}
               onClick={() => {
                 playCardSelect();
                 setCardSelected((s) => !s);
               }}
               title="카드를 눌러 선택 상태 미리보기"
             >
-              {CardOrnament && <CardOrnament value={DEMO_ADDED} selected={cardSelected} />}
               <span className="card-corner tl" aria-hidden>{DEMO_ADDED}</span>
               <span className="card-value">{DEMO_ADDED}</span>
               <span className="card-corner br" aria-hidden>{DEMO_ADDED}</span>
@@ -207,7 +203,7 @@ export function SkinModal({
 
           <div className="stage-bar">
             <span className="stage-meta">
-              {equippedCard.name} · <strong>{equippedPlace.name}</strong> ({demoPrev}+{DEMO_ADDED} → {demoVal})
+              {equippedBoard.name} · <strong>{equippedPlace.name}</strong> ({demoPrev}+{DEMO_ADDED} → {demoVal})
             </span>
             <div className="stage-actions">
               <button
@@ -228,7 +224,7 @@ export function SkinModal({
           </div>
         </div>
 
-        <div className="skin-tabs five" role="tablist">
+        <div className="skin-tabs" role="tablist">
           {TABS.map((t) => (
             <button
               key={t.slot}

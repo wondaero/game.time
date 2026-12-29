@@ -209,7 +209,6 @@ export function GameScreen({
         turnStartedAt={g.turnStartedAt}
         turnDuration={prefs.turnMs}
         flipped={local && id === 1}
-        cardSkin={skin.cardSkin[id]}
         winningCards={id === 0 ? guideHints?.winningCards : undefined}
         status={statusFor(active, human)}
         result={
