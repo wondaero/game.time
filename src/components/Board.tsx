@@ -185,20 +185,22 @@ export function Board({
               (p) => p.by !== 'system' && placeSkin[p.by]?.id === 'place.spotlight',
             );
             if (!spot || spot.by === 'system') return null;
+            const fromBottom = corners && spot.by === 1;
             const ox = 50;
-            const oy = -28;
+            const oy = fromBottom ? 128 : -28;
             const [tx, ty] = tileCenter(spot.tileIdx);
             const dx = tx - ox;
-            const dy = ty - oy;
+            const dy = fromBottom ? oy - ty : ty - oy;
             const dist = Math.hypot(dx, dy);
-            const targetDeg = (-Math.atan2(dx, dy) * 180) / Math.PI;
-            const startDeg = tx >= 50 ? 34 : -34;
+            const targetDeg = ((fromBottom ? 1 : -1) * Math.atan2(dx, dy) * 180) / Math.PI;
+            const startDeg = fromBottom ? (tx >= 50 ? -34 : 34) : tx >= 50 ? 34 : -34;
             const gradId = `board-spot-grad-${state.seq}`;
             const poolId = `board-spot-pool-${state.seq}`;
             const maskId = `board-spot-mask-${state.seq}`;
             const blurId = `board-spot-blur-${state.seq}`;
             const isP2 = spot.by === 1;
-            const beamPoints = `${ox - 2.6},${oy} ${ox + 2.6},${oy} ${ox + 18.5},${oy + dist + 8} ${ox - 18.5},${oy + dist + 8}`;
+            const beamEndY = fromBottom ? oy - dist - 8 : oy + dist + 8;
+            const beamPoints = `${ox - 2.6},${oy} ${ox + 2.6},${oy} ${ox + 18.5},${beamEndY} ${ox - 18.5},${beamEndY}`;
             const beamStyle = {
               transformOrigin: `${ox}px ${oy}px`,
               '--spot-start': `${startDeg}deg`,
@@ -215,7 +217,13 @@ export function Board({
                   <filter id={blurId} x="-30%" y="-30%" width="160%" height="160%">
                     <feGaussianBlur stdDeviation="2.4" />
                   </filter>
-                  <linearGradient id={gradId} x1="0%" y1="0%" x2="0%" y2="100%">
+                  <linearGradient
+                    id={gradId}
+                    x1="0%"
+                    y1={fromBottom ? '100%' : '0%'}
+                    x2="0%"
+                    y2={fromBottom ? '0%' : '100%'}
+                  >
                     <stop offset="0%" stopColor={isP2 ? '#d7faff' : '#fff8dc'} stopOpacity="0" />
                     <stop offset="28%" stopColor={isP2 ? '#a0eeff' : '#fff0c0'} stopOpacity="0.28" />
                     <stop offset="86%" stopColor={isP2 ? '#82e4fc' : '#ffe8a8'} stopOpacity="0.52" />
