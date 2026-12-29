@@ -235,9 +235,9 @@ export function Board({
                     <stop offset="72%" stopColor={isP2 ? '#5fcdf2' : '#ffda82'} stopOpacity="0.1" />
                     <stop offset="100%" stopColor={isP2 ? '#5fc8f0' : '#ffd278'} stopOpacity="0" />
                   </radialGradient>
-                  {/* 핀조명 영역(빔 + 원형 풀)만 구멍을 뚫어 밝게 남기고 나머지는 어둡게 가리는 마스크 */}
+                  {/* 핀조명 영역(빔 + 원형 풀)만 구멍을 뚫어 밝게 남기고 나머지는 어둡게 가리는 전체 화면 마스크 */}
                   <mask id={maskId}>
-                    <rect x="-10" y="-10" width="120" height="120" fill="white" />
+                    <rect x="-250" y="-250" width="600" height="600" fill="white" />
                     <g className="board-spot-beam-group" style={beamStyle} filter={`url(#${blurId})`}>
                       <polygon points={beamPoints} fill="black" />
                     </g>
@@ -251,13 +251,12 @@ export function Board({
                   </mask>
                 </defs>
 
-                {/* 핀조명 외 보드 전체 암전 레이어 (목표 도달 후 조명과 함께 꺼짐) */}
+                {/* 핀조명 외 전체 화면 암전 레이어 (일반 수 52%, 결정타 80%, 도달 후 조명과 함께 꺼짐) */}
                 <rect
-                  x="-2"
-                  y="-2"
-                  width="104"
-                  height="104"
-                  rx="3"
+                  x="-250"
+                  y="-250"
+                  width="600"
+                  height="600"
                   className="board-spot-dim"
                   mask={`url(#${maskId})`}
                 />

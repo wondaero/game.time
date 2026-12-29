@@ -3562,12 +3562,18 @@ button:focus-visible {
   mix-blend-mode: normal;
 }
 .board-spot-dim {
-  fill: rgba(4, 6, 12, 0.72);
+  fill: rgba(4, 6, 12, 0.52);
   opacity: 0;
   animation: board-spot-dim calc(660ms * var(--fx-mul, 1)) ease-out forwards;
 }
+.board-spotlight-svg.climax .board-spot-dim {
+  fill: rgba(2, 4, 10, 0.8);
+}
 .app-shell[data-theme='light'] .board-spot-dim {
-  fill: rgba(14, 12, 10, 0.56);
+  fill: rgba(14, 12, 10, 0.42);
+}
+.app-shell[data-theme='light'] .board-spotlight-svg.climax .board-spot-dim {
+  fill: rgba(10, 8, 6, 0.68);
 }
 .board-spotlight-svg.climax {
   --fx-mul: 2.2;
