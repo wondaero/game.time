@@ -4089,6 +4089,132 @@ button:focus-visible {
   color: #ffb8c2;
   pointer-events: none;
 }
+/* =========================================================
+ * 시계 랭킹 모달 (LeaderboardModal) & 봇 태그
+ * ========================================================= */
+.pill-tier {
+  cursor: pointer;
+}
+.lb-sheet {
+  max-height: min(86dvh, 720px);
+  display: flex;
+  flex-direction: column;
+}
+.lb-my-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--surface-raised);
+  border: 1px solid var(--line-strong);
+  margin-bottom: 10px;
+  flex-shrink: 0;
+}
+.lb-my-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.lb-my-left strong {
+  display: block;
+  font-size: 0.95rem;
+}
+.lb-my-left small {
+  display: block;
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+.lb-tabs {
+  flex-shrink: 0;
+  margin-bottom: 8px;
+}
+.lb-list {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-right: 2px;
+}
+.lb-row {
+  display: grid;
+  grid-template-columns: 30px 26px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 11px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.lb-row.me {
+  background: rgba(232, 185, 86, 0.14);
+  border-color: rgba(232, 185, 86, 0.55);
+}
+.lb-rank {
+  font-weight: 800;
+  font-size: 0.85rem;
+  text-align: center;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.lb-rank.top-1 {
+  color: #ffe38a;
+}
+.lb-rank.top-2 {
+  color: #dde4ee;
+}
+.lb-rank.top-3 {
+  color: #dfa270;
+}
+.lb-name-col {
+  min-width: 0;
+}
+.lb-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.88rem;
+}
+.lb-name-col small {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+.bot-tag,
+.me-tag {
+  font-style: normal;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  padding: 1px 5px;
+  border-radius: 5px;
+}
+.bot-tag {
+  background: rgba(140, 165, 200, 0.18);
+  border: 1px solid rgba(140, 165, 200, 0.35);
+  color: #b8cae0;
+}
+.me-tag {
+  background: rgba(232, 185, 86, 0.24);
+  border: 1px solid rgba(232, 185, 86, 0.55);
+  color: var(--gold);
+}
+.lb-time {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.lb-time strong {
+  display: block;
+  font-size: 0.84rem;
+}
+.lb-time em {
+  display: block;
+  font-style: normal;
+  font-size: 0.7rem;
+  color: var(--muted);
+}
 @keyframes bg-spin-cw {
   from {
     transform: rotate(0deg);

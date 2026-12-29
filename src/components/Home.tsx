@@ -29,7 +29,9 @@ interface Props {
   totalSkinsCount: number;
   historyCount: number;
   onPractice: (d: Difficulty, guide: boolean, crazy: boolean, erase: boolean) => void;
+  onRanked: (crazy: boolean, erase: boolean) => void;
   onLocal: (crazy: boolean, erase: boolean) => void;
+  onOpenLeaderboard: () => void;
   onOpenRules: () => void;
   onOpenSkins: () => void;
   onOpenHistory: () => void;
@@ -53,7 +55,9 @@ export function Home({
   totalSkinsCount,
   historyCount,
   onPractice,
+  onRanked,
   onLocal,
+  onOpenLeaderboard,
   onOpenRules,
   onOpenSkins,
   onOpenHistory,
@@ -69,24 +73,29 @@ export function Home({
   const tier = profile.tierIdx !== null ? (TIERS[profile.tierIdx] ?? TIERS[0]) : null;
   const rankTime = profile.tierIdx !== null ? formatRankTime(profile.tierIdx, profile.rp) : null;
   const tierTooltip = !tier
-    ? '언랭크 · 랭크전 배치 전'
+    ? '언랭크 · 눌러서 랭킹 보기'
     : tier.zeroSum
-      ? `${tier.name} · 제로섬 랭킹`
-      : `${tier.name} · ${RP_TO_PROMOTE}분 달성 시 다음 시간 승급`;
+      ? `${tier.name} · 제로섬 랭킹 (눌러서 랭킹 보기)`
+      : `${tier.name} · ${RP_TO_PROMOTE}분 달성 시 승급 (눌러서 랭킹 보기)`;
 
   return (
     <main className="home">
       <div className="home-card">
         <div className="home-top-tools">
           <div className="profile-pills" aria-label="내 티어, 골드, 일일 참가권">
-            <span
+            <button
+              type="button"
               className={`pill-tier ${tier ? `grade-${tier.grade}` : 'grade-unranked'}`}
               title={tierTooltip}
+              onClick={() => {
+                playCardSelect();
+                onOpenLeaderboard();
+              }}
             >
               <TierClockBadge tierIdx={profile.tierIdx} rp={profile.rp} size={18} />
               <strong>{rankTime ? rankTime.main : '언랭크'}</strong>
-              <em>{rankTime ? rankTime.sub : '배치 전'}</em>
-            </span>
+              <em>{rankTime ? rankTime.sub : '랭킹'}</em>
+            </button>
             <span className="pill-gold" title="보유 골드 (스킨 구매)">
               <i>◈</i> {profile.gold}G
             </span>
@@ -204,8 +213,30 @@ export function Home({
 
             <button
               type="button"
-              id="btn-mode-practice"
+              id="btn-mode-ranked"
               className="menu-btn primary"
+              onClick={() => {
+                playCardSelect();
+                onRanked(crazyMode, eraseMode);
+              }}
+            >
+              <span className="menu-icon">
+                <IconTrophy size={20} />
+              </span>
+              <span className="menu-copy">
+                <strong>랭크전 (1~12시)</strong>
+                <small>
+                  {profile.hearts > 0
+                    ? `각 시간 5명 BOT 매칭 · 남은 참가권 ♥ ${profile.hearts}/${DAILY_HEARTS}`
+                    : '참가권 소진 · 스킨 상점 광고 보급으로 즉시 회복'}
+                </small>
+              </span>
+            </button>
+
+            <button
+              type="button"
+              id="btn-mode-practice"
+              className="menu-btn"
               onClick={() => {
                 playCardSelect();
                 setPicking(true);

@@ -13,7 +13,8 @@ import { DEFAULT_LOADOUT, resolveSkinView } from '../skins/registry';
 import type { Loadout } from '../skins/types';
 import { saveMatchRecord } from '../storage/history';
 import type { UserPrefs } from '../storage/prefs';
-import { grantAiWinGold } from '../storage/profile';
+import { TIERS, formatRankTime } from '../game/economy';
+import { applyRankedMatchOutcome, grantAiWinGold, type RankedMatchOutcome } from '../storage/profile';
 import { recordLocalMatch, recordPracticeMatch } from '../storage/stats';
 import { cls } from '../util';
 import { Board } from './Board';
@@ -57,11 +58,22 @@ export function GameScreen({
   const [replaying, setReplaying] = useState(false);
   const [confirmExit, setConfirmExit] = useState(false);
   const [earnedGold, setEarnedGold] = useState<{ amount: number; capped: boolean } | null>(null);
+  const [rankedOutcome, setRankedOutcome] = useState<RankedMatchOutcome | null>(null);
 
   const handleGameEnd = useCallback(
     (finalState: GameState, history: GameState[]) => {
       saveMatchRecord(mode, history);
-      if (mode.kind === 'practice') {
+      if (mode.kind === 'ranked') {
+        if (!finalState.draw) {
+          const won = finalState.winner === 0;
+          const res = applyRankedMatchOutcome(mode.opponent.tierIdx, won, finalState.winLines.length);
+          setRankedOutcome(res);
+          if (res.goldEarned > 0) {
+            setEarnedGold({ amount: res.goldEarned, capped: false });
+            window.setTimeout(() => playUnlock(), 900);
+          }
+        }
+      } else if (mode.kind === 'practice') {
         if (!mode.guide) {
           const outcome = finalState.draw ? 'draw' : finalState.winner === 0 ? 'win' : 'lose';
           recordPracticeMatch(mode.difficulty, outcome, finalState.moveCount);
@@ -91,7 +103,7 @@ export function GameScreen({
   });
   const { state } = g;
   const gameOver = isGameOver(state);
-  const viewerLost = mode.kind === 'practice' && state.winner === 1;
+  const viewerLost = (mode.kind === 'practice' || mode.kind === 'ranked') && state.winner === 1;
 
   const guideHints = useMemo(() => {
     if (!isGuideMode || !g.canAct) return null;
@@ -421,6 +433,24 @@ export function GameScreen({
                     {b}
                   </span>
                 ))}
+              </div>
+            )}
+
+            {rankedOutcome && (
+              <div className="unlock-banner">
+                <IconTrophy size={15} />
+                <span>
+                  {rankedOutcome.rank.promoted ? '★ 승급! ' : ''}
+                  {TIERS[rankedOutcome.rank.tierIdx]?.name} ·{' '}
+                  {formatRankTime(rankedOutcome.rank.tierIdx, rankedOutcome.rank.rp).main} (
+                  {rankedOutcome.rank.delta >= 0
+                    ? `+${rankedOutcome.rank.delta}분`
+                    : `${rankedOutcome.rank.delta}분`}
+                  {state.winLines.length >= 2 && rankedOutcome.rank.delta > 0
+                    ? ` · ${state.winLines.length}줄 보너스`
+                    : ''}
+                  {rankedOutcome.heartUsed ? ' · ♥ -1' : ''})
+                </span>
               </div>
             )}
 

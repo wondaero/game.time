@@ -3,10 +3,13 @@ import {
   AI_DAILY_GOLD_CAP,
   AI_WIN_GOLD,
   DAILY_HEARTS,
+  applyRankResult,
+  calcRankGold,
   getKstDateKey,
   getSkinPrice,
   rollAdReward,
   type AdRewardResult,
+  type RankUpdateResult,
 } from '../game/economy';
 import { allSkins, DEFAULT_LOADOUT } from '../skins/registry';
 import type { Skin } from '../skins/types';
@@ -155,4 +158,44 @@ export function setSandboxUnlockAll(enabled: boolean): UserProfile {
   const next: UserProfile = { ...cur, sandboxUnlockAll: enabled };
   saveProfile(next);
   return next;
+}
+
+export interface RankedMatchOutcome {
+  profile: UserProfile;
+  rank: RankUpdateResult;
+  goldEarned: number;
+  heartUsed: boolean;
+  wasUnranked: boolean;
+}
+
+/**
+ * 랭크전 결과 반영:
+ * - 언랭크 상태면 1시(tierIdx 0)에서 시작해 RP 반영
+ * - 승리 시 상대 티어 차이에 따라 3/5/10G 지급 + 멀티라인 RP 배율 적용
+ * - 패배 시 일일 참가권(하트) 1개 차감
+ */
+export function applyRankedMatchOutcome(
+  oppTierIdx: number,
+  won: boolean,
+  winLineCount = 1,
+): RankedMatchOutcome {
+  const cur = loadProfile();
+  const wasUnranked = cur.tierIdx === null;
+  const startTier = cur.tierIdx ?? 0;
+  const startRp = wasUnranked ? 0 : cur.rp;
+
+  const rank = applyRankResult(startTier, startRp, oppTierIdx, won, winLineCount);
+  const goldEarned = calcRankGold(startTier, oppTierIdx, won);
+  const heartUsed = !won;
+  const nextHearts = heartUsed ? Math.max(0, cur.hearts - 1) : cur.hearts;
+
+  const next: UserProfile = {
+    ...cur,
+    tierIdx: rank.tierIdx,
+    rp: rank.rp,
+    gold: cur.gold + goldEarned,
+    hearts: nextHearts,
+  };
+  saveProfile(next);
+  return { profile: next, rank, goldEarned, heartUsed, wasUnranked };
 }

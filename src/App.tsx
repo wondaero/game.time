@@ -4,10 +4,12 @@ import { BackgroundStage } from './components/BackgroundStage';
 import { GameScreen } from './components/GameScreen';
 import { HistoryModal } from './components/HistoryModal';
 import { Home } from './components/Home';
+import { LeaderboardModal } from './components/LeaderboardModal';
 import { ReplayView } from './components/ReplayView';
 import { RulesModal } from './components/RulesModal';
 import { SettingsModal } from './components/SettingsModal';
 import { SkinModal } from './components/SkinModal';
+import { pickRankOpponent } from './game/rankBots';
 import type { GameMode } from './hooks/useGame';
 import { allSkins, resolveSkinView } from './skins/registry';
 import { useLoadout } from './skins/useLoadout';
@@ -28,7 +30,7 @@ import {
 } from './storage/profile';
 import { loadStats } from './storage/stats';
 
-type ModalKind = 'rules' | 'skins' | 'settings' | 'history' | null;
+type ModalKind = 'rules' | 'skins' | 'settings' | 'history' | 'leaderboard' | null;
 
 export function App() {
   const [mode, setMode] = useState<GameMode | null>(null);
@@ -105,7 +107,21 @@ export function App() {
           onPractice={(difficulty, guide, crazy, erase) =>
             setMode({ kind: 'practice', difficulty, guide, crazy, erase })
           }
+          onRanked={(crazy, erase) => {
+            const cur = loadProfile();
+            if (cur.hearts <= 0) {
+              setProfile(cur);
+              setModal('skins');
+              return;
+            }
+            const opponent = pickRankOpponent(cur.tierIdx);
+            setMode({ kind: 'ranked', opponent, crazy, erase });
+          }}
           onLocal={(crazy, erase) => setMode({ kind: 'local', crazy, erase })}
+          onOpenLeaderboard={() => {
+            setProfile(loadProfile());
+            setModal('leaderboard');
+          }}
           onOpenRules={() => setModal('rules')}
           onOpenSkins={() => {
             setProfile(loadProfile());
@@ -135,6 +151,22 @@ export function App() {
       )}
 
       {modal === 'rules' && <RulesModal onClose={() => setModal(null)} />}
+      {modal === 'leaderboard' && (
+        <LeaderboardModal
+          profile={profile}
+          onStartRanked={() => {
+            const cur = loadProfile();
+            if (cur.hearts <= 0) {
+              setProfile(cur);
+              setModal('skins');
+              return;
+            }
+            const opponent = pickRankOpponent(cur.tierIdx);
+            setMode({ kind: 'ranked', opponent });
+          }}
+          onClose={() => setModal(null)}
+        />
+      )}
       {modal === 'skins' && (
         <SkinModal
           loadout={loadout}

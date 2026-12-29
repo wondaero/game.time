@@ -19,8 +19,11 @@ import {
   playWin,
 } from '../audio/sound';
 
+import type { RankBot } from '../game/rankBots';
+
 export type GameMode =
   | { kind: 'practice'; difficulty: Difficulty; guide?: boolean; crazy?: boolean; erase?: boolean }
+  | { kind: 'ranked'; opponent: RankBot; crazy?: boolean; erase?: boolean }
   | { kind: 'local'; crazy?: boolean; erase?: boolean };
 
 export interface AIView {
@@ -60,7 +63,14 @@ const AI_AIM_MS = 440;
 const AI_AIM_CLIMAX_MS = 980;
 
 const namesFor = (mode: GameMode): [string, string] =>
-  mode.kind === 'practice' ? ['나', `AI · ${difficultyLabel(mode.difficulty)}`] : ['플레이어 1', '플레이어 2'];
+  mode.kind === 'practice'
+    ? ['나', `AI · ${difficultyLabel(mode.difficulty)}`]
+    : mode.kind === 'ranked'
+      ? ['나', `[BOT] ${mode.opponent.name}`]
+      : ['플레이어 1', '플레이어 2'];
+
+const aiDifficultyFor = (mode: GameMode): Difficulty | null =>
+  mode.kind === 'practice' ? mode.difficulty : mode.kind === 'ranked' ? mode.opponent.difficulty : null;
 
 export interface UseGameOptions {
   turnMs: number;
@@ -95,7 +105,10 @@ export function useGame(mode: GameMode, options: UseGameOptions) {
   placeSoundsRef.current = placeSounds;
   const endedSeqRef = useRef<number | null>(null);
 
-  const isAI = useCallback((p: PlayerId) => mode.kind === 'practice' && p === 1, [mode.kind]);
+  const isAI = useCallback(
+    (p: PlayerId) => (mode.kind === 'practice' || mode.kind === 'ranked') && p === 1,
+    [mode.kind],
+  );
 
   const later = useCallback((fn: () => void, ms: number) => {
     const id = window.setTimeout(() => {
@@ -237,8 +250,10 @@ export function useGame(mode: GameMode, options: UseGameOptions) {
   // AI 차례 — 계산은 Web Worker 에서 (초고수 계산 중에도 화면이 멈추지 않도록)
   const worker = useRef<Worker | null>(null);
   const workerBroken = useRef(false);
+  const hasAI = mode.kind === 'practice' || mode.kind === 'ranked';
+  const aiDiff = aiDifficultyFor(mode);
   useEffect(() => {
-    if (mode.kind !== 'practice') return;
+    if (!hasAI) return;
     workerBroken.current = false;
     try {
       const w = new AIWorker();
@@ -252,7 +267,7 @@ export function useGame(mode: GameMode, options: UseGameOptions) {
       workerBroken.current = true;
       return undefined;
     }
-  }, [mode.kind]);
+  }, [hasAI]);
 
   /**
    * AI 연출: 판을 훑어봄(glance) → 카드를 집음 → 칸을 조준 → 놓음.
@@ -261,7 +276,7 @@ export function useGame(mode: GameMode, options: UseGameOptions) {
   const [ai, setAi] = useState<AIView>(IDLE_AI);
 
   useEffect(() => {
-    if (busy || gameOver || mode.kind !== 'practice' || state.turn !== 1) return;
+    if (busy || gameOver || !aiDiff || state.turn !== 1) return;
     const w = workerBroken.current ? null : worker.current;
     const requested = stateRef.current;
     const startedAt = performance.now();
@@ -303,7 +318,7 @@ export function useGame(mode: GameMode, options: UseGameOptions) {
 
     const runFallback = () => {
       if (cancelled || resolved || stateRef.current !== requested) return;
-      perform(decide(requested, mode.difficulty, rng));
+      perform(decide(requested, aiDiff, rng));
     };
 
     let detach = () => {};
@@ -319,7 +334,7 @@ export function useGame(mode: GameMode, options: UseGameOptions) {
       w.addEventListener('error', onErr);
       w.addEventListener('messageerror', onErr);
       try {
-        w.postMessage({ id: reqId, state: requested, difficulty: mode.difficulty });
+        w.postMessage({ id: reqId, state: requested, difficulty: aiDiff });
       } catch {
         onErr();
       }
