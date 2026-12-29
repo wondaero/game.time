@@ -187,7 +187,7 @@ export function Board({
             if (!spot || spot.by === 'system') return null;
             const fromBottom = corners && spot.by === 1;
             const ox = 50;
-            const oy = fromBottom ? 128 : -28;
+            const oy = fromBottom ? 118 : -18;
             const [tx, ty] = tileCenter(spot.tileIdx);
             const dx = tx - ox;
             const dy = fromBottom ? oy - ty : ty - oy;
@@ -198,9 +198,12 @@ export function Board({
             const poolId = `board-spot-pool-${state.seq}`;
             const maskId = `board-spot-mask-${state.seq}`;
             const blurId = `board-spot-blur-${state.seq}`;
+            const lampId = `board-spot-lamp-${state.seq}`;
             const isP2 = spot.by === 1;
-            const beamEndY = fromBottom ? oy - dist - 8 : oy + dist + 8;
-            const beamPoints = `${ox - 2.6},${oy} ${ox + 2.6},${oy} ${ox + 18.5},${beamEndY} ${ox - 18.5},${beamEndY}`;
+            const dir = fromBottom ? -1 : 1;
+            const lensY = oy + dir * 4.2;
+            const beamEndY = oy + dir * (dist + 8);
+            const beamPoints = `${ox - 2.6},${lensY} ${ox + 2.6},${lensY} ${ox + 18.5},${beamEndY} ${ox - 18.5},${beamEndY}`;
             const beamStyle = {
               transformOrigin: `${ox}px ${oy}px`,
               '--spot-start': `${startDeg}deg`,
@@ -217,6 +220,12 @@ export function Board({
                   <filter id={blurId} x="-30%" y="-30%" width="160%" height="160%">
                     <feGaussianBlur stdDeviation="2.4" />
                   </filter>
+                  <linearGradient id={lampId} x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stopColor="#2b303a" />
+                    <stop offset="35%" stopColor="#6c7587" />
+                    <stop offset="70%" stopColor="#3c4352" />
+                    <stop offset="100%" stopColor="#1b1f27" />
+                  </linearGradient>
                   <linearGradient
                     id={gradId}
                     x1="0%"
@@ -224,9 +233,9 @@ export function Board({
                     x2="0%"
                     y2={fromBottom ? '0%' : '100%'}
                   >
-                    <stop offset="0%" stopColor={isP2 ? '#d7faff' : '#fff8dc'} stopOpacity="0" />
-                    <stop offset="28%" stopColor={isP2 ? '#a0eeff' : '#fff0c0'} stopOpacity="0.28" />
-                    <stop offset="86%" stopColor={isP2 ? '#82e4fc' : '#ffe8a8'} stopOpacity="0.52" />
+                    <stop offset="0%" stopColor={isP2 ? '#d7faff' : '#fff8dc'} stopOpacity="0.58" />
+                    <stop offset="28%" stopColor={isP2 ? '#a0eeff' : '#fff0c0'} stopOpacity="0.32" />
+                    <stop offset="86%" stopColor={isP2 ? '#82e4fc' : '#ffe8a8'} stopOpacity="0.5" />
                     <stop offset="100%" stopColor={isP2 ? '#82e4fc' : '#ffe8a8'} stopOpacity="0" />
                   </linearGradient>
                   <radialGradient id={poolId} cx="50%" cy="50%" r="50%">
@@ -280,6 +289,46 @@ export function Board({
                     stroke={isP2 ? 'rgba(180,244,255,0.68)' : 'rgba(255,242,198,0.68)'}
                     strokeWidth="0.65"
                   />
+                </g>
+
+                {/* 핀조명 본체(기계/트러스 브래킷 + 빔과 함께 회전하는 램프 헤드 & 발광 렌즈) */}
+                <g className="board-spot-rig">
+                  {/* 고정 마운트 브래킷 */}
+                  <rect
+                    x={ox - 5.5}
+                    y={fromBottom ? oy + 2.2 : oy - 4.4}
+                    width="11"
+                    height="2.2"
+                    rx="0.9"
+                    fill="#3a4150"
+                    stroke="#6f798d"
+                    strokeWidth="0.4"
+                  />
+                  {/* 회전하는 핀조명 하우징 & 렌즈 */}
+                  <g className="board-spot-beam-group" style={beamStyle}>
+                    {/* 본체 원통 + 후드 */}
+                    <path
+                      d={
+                        fromBottom
+                          ? `M${ox - 2.4},${oy + 2.5} L${ox + 2.4},${oy + 2.5} L${ox + 3.6},${lensY} L${ox - 3.6},${lensY} Z`
+                          : `M${ox - 2.4},${oy - 2.5} L${ox + 2.4},${oy - 2.5} L${ox + 3.6},${lensY} L${ox - 3.6},${lensY} Z`
+                      }
+                      fill={`url(#${lampId})`}
+                      stroke="#8994aa"
+                      strokeWidth="0.45"
+                      strokeLinejoin="round"
+                    />
+                    {/* 측면 회전 피벗 나사 */}
+                    <circle cx={ox} cy={oy} r="1.15" fill="#9ea8bc" stroke="#1e222b" strokeWidth="0.4" />
+                    {/* 전면 발광 렌즈 */}
+                    <ellipse
+                      cx={ox}
+                      cy={lensY}
+                      rx="3.1"
+                      ry="1.05"
+                      fill={isP2 ? '#d8fbff' : '#fff8d6'}
+                    />
+                  </g>
                 </g>
               </svg>
             );
