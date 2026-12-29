@@ -112,13 +112,13 @@ export function RulesModal({ onClose }: Props) {
                 </div>
                 <small>내림차순 연속</small>
               </div>
-              <div className="pattern-card no">
+              <div className="pattern-card ok">
                 <div className="mini-tiles">
                   <span>11</span>
                   <span>12</span>
                   <span>1</span>
                 </div>
-                <small>12 → 1은 불가</small>
+                <small>시계 순환 허용</small>
               </div>
             </div>
           </section>

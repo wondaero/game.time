@@ -90,10 +90,18 @@ export const LINES_BY_TILE: readonly (readonly Line[])[] = Array.from({ length: 
   LINES.filter((l) => l.includes(t)),
 );
 
+/** 시계 방향(+1), 반시계 방향(-1), 같은 숫자(0) 간격 판정 (12↔1 순환 허용) */
+export function clockStep(a: number, b: number): -1 | 0 | 1 | null {
+  if (a === b) return 0;
+  if (addClock(a, 1) === b) return 1;
+  if (addClock(b, 1) === a) return -1;
+  return null;
+}
+
 export function isWinningTriple(a: Cell, b: Cell, c: Cell): boolean {
   if (a === null || b === null || c === null) return false;
-  const d = b - a;
-  return (d === 0 || d === 1 || d === -1) && c - b === d;
+  const d = clockStep(a, b);
+  return d !== null && clockStep(b, c) === d;
 }
 
 export function winLinesAt(board: readonly Cell[], tileIdx: number): number[][] {
@@ -113,12 +121,11 @@ export function describeWinLine(board: readonly Cell[], line: readonly number[])
   const vb = board[b];
   const vc = board[c];
   if (va === null || vb === null || vc === null) return null;
-  const d = vb - va;
-  if (vc - vb !== d) return null;
+  const d = clockStep(va, vb);
+  if (d === null || clockStep(vb, vc) !== d) return null;
   if (d === 0) return { kind: 'same', values: [va, vb, vc] };
   if (d === 1) return { kind: 'asc', values: [va, vb, vc] };
-  if (d === -1) return { kind: 'desc', values: [va, vb, vc] };
-  return null;
+  return { kind: 'desc', values: [va, vb, vc] };
 }
 
 /** tileIdx 에 value 가 놓이면 승리하는지. board 를 잠깐 변경 후 원복한다. */

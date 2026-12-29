@@ -23,11 +23,15 @@ describe('engine', () => {
 
   it('라인 48개', () => expect(LINES.length).toBe(48));
 
-  it('승리 패턴', () => {
+  it('승리 패턴 (12↔1 시계 순환 포함)', () => {
     expect(isWinningTriple(3, 3, 3)).toBe(true);
     expect(isWinningTriple(3, 4, 5)).toBe(true);
     expect(isWinningTriple(8, 7, 6)).toBe(true);
-    expect(isWinningTriple(11, 12, 1)).toBe(false);
+    expect(isWinningTriple(11, 12, 1)).toBe(true);
+    expect(isWinningTriple(12, 1, 2)).toBe(true);
+    expect(isWinningTriple(1, 12, 11)).toBe(true);
+    expect(isWinningTriple(2, 1, 12)).toBe(true);
+    expect(isWinningTriple(11, 12, 11)).toBe(false);
     expect(isWinningTriple(3, 5, 7)).toBe(false);
     expect(isWinningTriple(3, null, 3)).toBe(false);
   });

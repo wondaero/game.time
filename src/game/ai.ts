@@ -15,7 +15,7 @@
  */
 import {
   LINES_BY_TILE, MAX_NUM, SIZE, TILE_COUNT,
-  addClock, other, pick,
+  addClock, clockStep, other, pick,
   type Cell, type GameState, type Move, type Rng,
 } from './engine';
 
@@ -89,8 +89,8 @@ const VLINES_BY_TILE: VLine[][] = LINES_BY_TILE.map((lines) =>
 
 function sees(v: Vision, a: Cell, b: Cell, c: Cell): boolean {
   if (a === null || b === null || c === null) return false;
-  const d = b - a;
-  if (c - b !== d) return false;
+  const d = clockStep(a, b);
+  if (d === null || clockStep(b, c) !== d) return false;
   return (d === 0 && v.same) || (d === 1 && v.asc) || (d === -1 && v.desc);
 }
 
