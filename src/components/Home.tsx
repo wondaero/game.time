@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { playCardSelect } from '../audio/sound';
 import { DIFFICULTIES, type Difficulty } from '../game/ai';
-import { DAILY_HEARTS, RP_TO_PROMOTE, TIERS } from '../game/economy';
+import { DAILY_HEARTS, RP_TO_PROMOTE, TIERS, formatRankTime } from '../game/economy';
 import type { UserPrefs } from '../storage/prefs';
 import type { UserProfile } from '../storage/profile';
 import type { PlayerStats } from '../storage/stats';
@@ -19,6 +19,7 @@ import {
   IconVolumeOff,
   IconVolumeOn,
 } from './Icons';
+import { TierClockBadge } from './TierClockBadge';
 
 interface Props {
   stats: PlayerStats;
@@ -63,6 +64,7 @@ export function Home({
   const totalGames = stats.wins + stats.losses + stats.draws;
   const winRate = totalGames > 0 ? Math.round((stats.wins / totalGames) * 100) : 0;
   const tier = TIERS[profile.tierIdx] ?? TIERS[0];
+  const rankTime = formatRankTime(profile.tierIdx, profile.rp);
 
   return (
     <main className="home">
@@ -70,11 +72,16 @@ export function Home({
         <div className="home-top-tools">
           <div className="profile-pills" aria-label="내 티어, 골드, 일일 참가권">
             <span
-              className="pill-tier"
-              title={tier.zeroSum ? '12시 · 최상위 제로섬 랭킹' : `${RP_TO_PROMOTE}분 달성 시 다음 시간으로 승급`}
+              className={`pill-tier grade-${tier.grade}`}
+              title={
+                tier.zeroSum
+                  ? `${tier.name} · 제로섬 랭킹`
+                  : `${tier.name} · ${RP_TO_PROMOTE}분 달성 시 다음 시간 승급`
+              }
             >
-              <strong>{tier.short}</strong>
-              <em>{tier.zeroSum ? `+${profile.rp}분` : `${String(profile.rp).padStart(2, '0')}분`}</em>
+              <TierClockBadge tierIdx={profile.tierIdx} rp={profile.rp} size={18} />
+              <strong>{rankTime.main}</strong>
+              <em>{rankTime.sub}</em>
             </span>
             <span className="pill-gold" title="보유 골드 (스킨 구매)">
               <i>◈</i> {profile.gold}G

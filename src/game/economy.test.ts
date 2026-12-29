@@ -6,6 +6,7 @@ import {
   applyRankResult,
   calcRankGold,
   calcRankRpDelta,
+  formatRankTime,
   getKstDateKey,
   rollAdReward,
 } from './economy';
@@ -29,11 +30,17 @@ describe('economy & ranking', () => {
     expect(calcRankRpDelta(top, top - 1, false)).toBe(-15);
   });
 
-  it('1시~12시 12단계 및 60분 승급 시 초과분 이월 · 0분 바닥 보호', () => {
+  it('4대 재질(동/은/금/다이아) × 3시간 및 60분 승급 · 12시 M분 S초 포맷', () => {
     expect(TIERS).toHaveLength(12);
-    expect(TIERS[0].short).toBe('1시');
-    expect(TIERS[11].short).toBe('12시');
-    expect(TIERS[11].zeroSum).toBe(true);
+    expect(TIERS[0]).toMatchObject({ hour: 1, grade: 'bronze', step: 1 });
+    expect(TIERS[2]).toMatchObject({ hour: 3, grade: 'bronze', step: 3 });
+    expect(TIERS[3]).toMatchObject({ hour: 4, grade: 'silver', step: 1 });
+    expect(TIERS[6]).toMatchObject({ hour: 7, grade: 'gold', step: 1 });
+    expect(TIERS[11]).toMatchObject({ hour: 12, grade: 'diamond', step: 3, zeroSum: true });
+
+    expect(formatRankTime(0, 8)).toEqual({ main: '1시', sub: '08분' });
+    expect(formatRankTime(11, 8)).toEqual({ main: '12시', sub: '0분 8초' });
+    expect(formatRankTime(11, 75)).toEqual({ main: '12시', sub: '1분 15초' });
 
     const promo = applyRankResult(0, 55, 1, true); // 1시 55분 + 15분 => 2시 10분
     expect(promo.promoted).toBe(true);

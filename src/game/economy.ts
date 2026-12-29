@@ -7,25 +7,60 @@ import type { Rarity, Skin } from '../skins/types';
    추후 서버/DB 연동 시 동일한 규칙을 서버에서도 그대로 재사용한다.
    ========================================================================= */
 
+export type TierGrade = 'bronze' | 'silver' | 'gold' | 'diamond';
+
 export interface TierDef {
   id: string;
+  hour: number;
+  grade: TierGrade;
+  gradeLabel: string;
+  /** 같은 재질(동/은/금/다이아) 안에서의 1 · 2 · 3 단계 */
+  step: 1 | 2 | 3;
   name: string;
   short: string;
   zeroSum: boolean;
 }
 
+const GRADE_BY_GROUP: readonly { grade: TierGrade; label: string }[] = [
+  { grade: 'bronze', label: '동' },
+  { grade: 'silver', label: '은' },
+  { grade: 'gold', label: '금' },
+  { grade: 'diamond', label: '다이아' },
+];
+
 export const TIERS: readonly TierDef[] = Array.from({ length: 12 }, (_, i) => {
   const hour = i + 1;
+  const group = GRADE_BY_GROUP[Math.floor(i / 3)];
+  const step = ((i % 3) + 1) as 1 | 2 | 3;
   const isTop = hour === 12;
   return {
     id: `h${hour}`,
-    name: isTop ? '12시 · 시간의 주인' : `${hour}시`,
+    hour,
+    grade: group.grade,
+    gradeLabel: group.label,
+    step,
+    name: isTop ? `다이아 12시 · 시간의 주인` : `${group.label} ${hour}시`,
     short: `${hour}시`,
     zeroSum: isTop,
   };
 });
 
-/** 60분 달성 시 1시간 승급 (1시 00분 → 1시 50분 → 2시 00분 … → 12시 제로섬) */
+/**
+ * 티어 + RP를 시계 표기 문자열로 포맷
+ * - 1시~11시: "1시 00분" ~ "11시 59분"
+ * - 12시(제로섬): "12시 0분 0초", "12시 1분 15초" (누적 RP = 초 단위)
+ */
+export function formatRankTime(tierIdx: number, rp: number): { main: string; sub: string } {
+  const tier = TIERS[Math.min(TIERS.length - 1, Math.max(0, tierIdx))] ?? TIERS[0];
+  if (tier.zeroSum) {
+    const mins = Math.floor(rp / 60);
+    const secs = rp % 60;
+    return { main: '12시', sub: `${mins}분 ${secs}초` };
+  }
+  return { main: `${tier.hour}시`, sub: `${String(rp).padStart(2, '0')}분` };
+}
+
+/** 60분 달성 시 1시간 승급 (1시 00분 → 1시 50분 → 2시 00분 … → 12시 M분 S초 제로섬) */
 export const RP_TO_PROMOTE = 60;
 export const DAILY_HEARTS = 3;
 export const AI_DAILY_GOLD_CAP = 15;
