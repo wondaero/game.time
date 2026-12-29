@@ -3782,7 +3782,9 @@ button:focus-visible {
   position: relative;
   isolation: isolate;
 }
-.app-shell > *:not(.bg-stage) {
+.app-shell > .home,
+.app-shell > .game,
+.app-shell > .replay {
   position: relative;
   z-index: 1;
 }
