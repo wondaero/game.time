@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { playCardSelect, playUnlock } from '../audio/sound';
 import {
   MAX_MOVES,
@@ -241,12 +241,48 @@ export function GameScreen({
     ? `${MAX_MOVES}수 제한에 도달했습니다`
     : `${state.moveCount}수 만에 결판`;
 
+  const gameOverRef = useRef(gameOver);
+  gameOverRef.current = gameOver;
+  const onExitRef = useRef(onExit);
+  onExitRef.current = onExit;
+  const guardPushedRef = useRef(false);
+
+  // 모바일/브라우저 뒤로가기 버튼 가로채기: 대국 중이면 확인창, 종료 후면 타이틀로 이동
+  useEffect(() => {
+    window.history.pushState({ gameTimeInGame: true }, '');
+    guardPushedRef.current = true;
+
+    const onPopState = () => {
+      if (gameOverRef.current) {
+        guardPushedRef.current = false;
+        onExitRef.current();
+        return;
+      }
+      // 히스토리 가드 복구 후 확인 모달 표시
+      window.history.pushState({ gameTimeInGame: true }, '');
+      setConfirmExit(true);
+    };
+
+    window.addEventListener('popstate', onPopState);
+    return () => {
+      window.removeEventListener('popstate', onPopState);
+    };
+  }, []);
+
+  const exitToTitle = () => {
+    if (guardPushedRef.current && window.history.state?.gameTimeInGame) {
+      guardPushedRef.current = false;
+      window.history.replaceState(null, '');
+    }
+    onExit();
+  };
+
   const requestExit = () => {
     playCardSelect();
-    if (state.moveCount > 0 && !gameOver) {
+    if (!gameOver) {
       setConfirmExit(true);
     } else {
-      onExit();
+      exitToTitle();
     }
   };
 
@@ -421,8 +457,8 @@ export function GameScreen({
                 >
                   <IconHistory size={15} /> 복기하기
                 </button>
-                <button type="button" className="btn-secondary" onClick={onExit}>
-                  메뉴로
+                <button type="button" className="btn-secondary" onClick={exitToTitle}>
+                  타이틀로
                 </button>
               </div>
             </div>
@@ -440,14 +476,18 @@ export function GameScreen({
           onClick={() => setConfirmExit(false)}
         >
           <div className="confirm-card" onClick={(e) => e.stopPropagation()}>
-            <h2 id="exit-title">대국을 종료할까요?</h2>
-            <p>현재 진행 중인 {state.moveCount}수 기록이 사라집니다.</p>
+            <h2 id="exit-title">타이틀로 돌아갈까요?</h2>
+            <p>
+              {state.moveCount > 0
+                ? `현재 진행 중인 ${state.moveCount}수 기록이 사라집니다.`
+                : '진행 중인 대국을 종료하고 타이틀 화면으로 이동합니다.'}
+            </p>
             <div className="confirm-actions">
               <button type="button" className="btn-secondary" onClick={() => setConfirmExit(false)}>
                 계속 두기
               </button>
-              <button type="button" className="btn-danger" onClick={onExit}>
-                메뉴로 나가기
+              <button type="button" className="btn-danger" onClick={exitToTitle}>
+                타이틀로 나가기
               </button>
             </div>
           </div>
