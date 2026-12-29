@@ -195,7 +195,15 @@ export function Board({
             const startDeg = tx >= 50 ? 34 : -34;
             const gradId = `board-spot-grad-${state.seq}`;
             const poolId = `board-spot-pool-${state.seq}`;
+            const maskId = `board-spot-mask-${state.seq}`;
+            const blurId = `board-spot-blur-${state.seq}`;
             const isP2 = spot.by === 1;
+            const beamPoints = `${ox - 2.6},${oy} ${ox + 2.6},${oy} ${ox + 18.5},${oy + dist + 8} ${ox - 18.5},${oy + dist + 8}`;
+            const beamStyle = {
+              transformOrigin: `${ox}px ${oy}px`,
+              '--spot-start': `${startDeg}deg`,
+              '--spot-target': `${targetDeg}deg`,
+            } as CSSProperties;
             return (
               <svg
                 key={`spot-${state.seq}`}
@@ -204,40 +212,56 @@ export function Board({
                 aria-hidden
               >
                 <defs>
+                  <filter id={blurId} x="-30%" y="-30%" width="160%" height="160%">
+                    <feGaussianBlur stdDeviation="2.4" />
+                  </filter>
                   <linearGradient id={gradId} x1="0%" y1="0%" x2="0%" y2="100%">
                     <stop offset="0%" stopColor={isP2 ? '#d7faff' : '#fff8dc'} stopOpacity="0" />
                     <stop offset="28%" stopColor={isP2 ? '#a0eeff' : '#fff0c0'} stopOpacity="0.28" />
-                    <stop offset="86%" stopColor={isP2 ? '#82e4fc' : '#ffe8a8'} stopOpacity="0.54" />
+                    <stop offset="86%" stopColor={isP2 ? '#82e4fc' : '#ffe8a8'} stopOpacity="0.52" />
                     <stop offset="100%" stopColor={isP2 ? '#82e4fc' : '#ffe8a8'} stopOpacity="0" />
                   </linearGradient>
                   <radialGradient id={poolId} cx="50%" cy="50%" r="50%">
-                    <stop offset="0%" stopColor={isP2 ? '#ebfdff' : '#fffce8'} stopOpacity="0.72" />
-                    <stop offset="46%" stopColor={isP2 ? '#87e8fc' : '#ffebac'} stopOpacity="0.44" />
-                    <stop offset="72%" stopColor={isP2 ? '#5fcdf2' : '#ffda82'} stopOpacity="0.14" />
+                    <stop offset="0%" stopColor={isP2 ? '#ebfdff' : '#fffce8'} stopOpacity="0.62" />
+                    <stop offset="46%" stopColor={isP2 ? '#87e8fc' : '#ffebac'} stopOpacity="0.34" />
+                    <stop offset="72%" stopColor={isP2 ? '#5fcdf2' : '#ffda82'} stopOpacity="0.1" />
                     <stop offset="100%" stopColor={isP2 ? '#5fc8f0' : '#ffd278'} stopOpacity="0" />
                   </radialGradient>
+                  {/* 핀조명 영역(빔 + 원형 풀)만 구멍을 뚫어 밝게 남기고 나머지는 어둡게 가리는 마스크 */}
+                  <mask id={maskId}>
+                    <rect x="-10" y="-10" width="120" height="120" fill="white" />
+                    <g className="board-spot-beam-group" style={beamStyle} filter={`url(#${blurId})`}>
+                      <polygon points={beamPoints} fill="black" />
+                    </g>
+                    <g
+                      className="board-spot-pool-group"
+                      style={{ transformOrigin: `${tx}px ${ty}px` } as CSSProperties}
+                      filter={`url(#${blurId})`}
+                    >
+                      <circle cx={tx} cy={ty} r="18.5" fill="black" />
+                    </g>
+                  </mask>
                 </defs>
 
+                {/* 핀조명 외 보드 전체 암전 레이어 (목표 도달 후 조명과 함께 꺼짐) */}
+                <rect
+                  x="-2"
+                  y="-2"
+                  width="104"
+                  height="104"
+                  rx="3"
+                  className="board-spot-dim"
+                  mask={`url(#${maskId})`}
+                />
+
                 {/* 상단 중앙에서 반대쪽→목표 칸으로 훑고 락온되는 원뿔 빔 */}
-                <g
-                  className="board-spot-beam-group"
-                  style={
-                    {
-                      transformOrigin: `${ox}px ${oy}px`,
-                      '--spot-start': `${startDeg}deg`,
-                      '--spot-target': `${targetDeg}deg`,
-                    } as CSSProperties
-                  }
-                >
-                  <polygon
-                    points={`${ox - 2.6},${oy} ${ox + 2.6},${oy} ${ox + 18.5},${oy + dist + 8} ${ox - 18.5},${oy + dist + 8}`}
-                    fill={`url(#${gradId})`}
-                  />
+                <g className="board-spot-beam-group board-spot-lit" style={beamStyle}>
+                  <polygon points={beamPoints} fill={`url(#${gradId})`} />
                 </g>
 
                 {/* 빔이 락온되는 순간 목표 타일을 덮는 원형 스포트라이트 풀 (~2칸 지름) */}
                 <g
-                  className="board-spot-pool-group"
+                  className="board-spot-pool-group board-spot-lit"
                   style={{ transformOrigin: `${tx}px ${ty}px` } as CSSProperties}
                 >
                   <circle cx={tx} cy={ty} r="19" fill={`url(#${poolId})`} />
