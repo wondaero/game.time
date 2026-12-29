@@ -72,7 +72,9 @@ export function Board({
   const winTiles = Array.from(new Set(state.winLines.flat()));
   const winSet = new Set(winTiles);
   const placed = new Map(state.placements.map((p) => [p.tileIdx, p]));
-  const canPreview = showPreview && armed && armedCardValue !== null;
+  const isEraseArmed = armed && armedCardValue === 0;
+  const hasFilledTile = state.board.some((v) => v !== null);
+  const canPreview = showPreview && armed && armedCardValue !== null && !isEraseArmed;
 
   return (
     <div className="board-wrap">
@@ -87,6 +89,7 @@ export function Board({
           className={cls(
             'board',
             armed && 'armed',
+            isEraseArmed && 'erase-armed',
             (state.winner !== null || state.draw) && 'over',
             climax && 'climax',
             winFx,
@@ -102,13 +105,14 @@ export function Board({
               : guideDangerTiles?.has(i)
                 ? 'danger'
                 : null;
+            const tileDisabled = !interactive || (isEraseArmed && hasFilledTile && v === null);
             return (
               <Tile
                 key={i}
                 index={i}
                 value={v}
                 pulse={
-                  p
+                  p && p.added !== 0
                     ? {
                         key: state.seq,
                         prevValue: p.prevValue,
@@ -125,7 +129,7 @@ export function Board({
                 previewValue={previewValue}
                 guide={guide}
                 look={glance === i ? (aiming ? (climaxAim ? 'climax-aim' : 'aim') : 'glance') : null}
-                disabled={!interactive}
+                disabled={tileDisabled}
                 onClick={() => onTile(i)}
               />
             );

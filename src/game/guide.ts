@@ -29,7 +29,7 @@ const EMPTY_HINTS: GuideHints = {
 function canHandWinNow(board: Cell[], hand: readonly number[], crazy: boolean): boolean {
   const seen = new Set<number>();
   for (const card of hand) {
-    if (seen.has(card)) continue;
+    if (card === 0 || seen.has(card)) continue;
     seen.add(card);
     for (let t = 0; t < TILE_COUNT; t++) {
       if (wouldWin(board, t, addClock(board[t], card), crazy)) return true;
@@ -55,9 +55,10 @@ export function analyzeGuide(state: GameState, selectedCardIdx: number | null): 
   const threatTiles = new Set<number>();
   const unsafeTiles = new Set<number>();
 
-  // 1. 내 손패 중 즉승 가능한 카드 탐색
+  // 1. 내 손패 중 즉승 가능한 카드 탐색 (제거 카드는 즉승 불가)
   for (let ci = 0; ci < myHand.length; ci++) {
     const card = myHand[ci];
+    if (card === 0) continue;
     for (let t = 0; t < TILE_COUNT; t++) {
       if (wouldWin(board, t, addClock(board[t], card), crazy)) {
         winningCards.add(ci);
@@ -67,7 +68,7 @@ export function analyzeGuide(state: GameState, selectedCardIdx: number | null): 
   }
 
   // 2. 현재 보드에서 상대가 다음 턴에 놓으면 즉시 이기는 위협 칸 탐색
-  const oppUnique = Array.from(new Set(oppHand));
+  const oppUnique = Array.from(new Set(oppHand)).filter((c) => c !== 0);
   for (let t = 0; t < TILE_COUNT; t++) {
     for (const card of oppUnique) {
       if (wouldWin(board, t, addClock(board[t], card), crazy)) {
@@ -80,10 +81,12 @@ export function analyzeGuide(state: GameState, selectedCardIdx: number | null): 
   // 3. 카드를 선택한 경우: 각 타일에 놓았을 때 상대 즉승각을 허용하는 위험한 수 판별
   if (selectedCardIdx !== null && selectedCardIdx >= 0 && selectedCardIdx < myHand.length) {
     const card = myHand[selectedCardIdx];
+    const isErase = card === 0;
     for (let t = 0; t < TILE_COUNT; t++) {
-      if (winTiles.has(t)) continue; // 내가 바로 이기면 안전
+      if (winTiles.has(t)) continue;
+      if (isErase && board[t] === null) continue;
       const prev = board[t];
-      board[t] = addClock(prev, card);
+      board[t] = isErase ? null : addClock(prev, card);
       if (canHandWinNow(board, oppUnique, crazy)) {
         unsafeTiles.add(t);
       }

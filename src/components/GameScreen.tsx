@@ -304,6 +304,7 @@ export function GameScreen({
 
         <div className="nav-center">
           {state.crazy && <span className="guide-nav-pill crazy">CRAZY</span>}
+          {state.erase && <span className="guide-nav-pill erase">제거</span>}
           {isGuideMode && <span className="guide-nav-pill">가이드</span>}
           <span className="move-pill">{state.moveCount}수</span>
           <span className="log-pill">{lastMoveLog}</span>

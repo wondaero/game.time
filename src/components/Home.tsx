@@ -28,8 +28,8 @@ interface Props {
   ownedSkinsCount: number;
   totalSkinsCount: number;
   historyCount: number;
-  onPractice: (d: Difficulty, guide: boolean, crazy: boolean) => void;
-  onLocal: (crazy: boolean) => void;
+  onPractice: (d: Difficulty, guide: boolean, crazy: boolean, erase: boolean) => void;
+  onLocal: (crazy: boolean, erase: boolean) => void;
   onOpenRules: () => void;
   onOpenSkins: () => void;
   onOpenHistory: () => void;
@@ -63,6 +63,7 @@ export function Home({
   const [picking, setPicking] = useState(false);
   const [guideMode, setGuideMode] = useState(false);
   const [crazyMode, setCrazyMode] = useState(false);
+  const [eraseMode, setEraseMode] = useState(false);
   const totalGames = stats.wins + stats.losses + stats.draws;
   const winRate = totalGames > 0 ? Math.round((stats.wins / totalGames) * 100) : 0;
   const tier = profile.tierIdx !== null ? (TIERS[profile.tierIdx] ?? TIERS[0]) : null;
@@ -180,6 +181,27 @@ export function Home({
               </button>
             </div>
 
+            <div className={cls('guide-toggle-card erase-toggle-card', eraseMode && 'on')}>
+              <div className="guide-toggle-copy">
+                <strong>제거 모드 · 시간 소멸</strong>
+                <small>가끔 등장하는 제거 카드(×)로 보드 위 숫자를 지워 빈칸으로 되돌림</small>
+              </div>
+              <button
+                type="button"
+                id="btn-toggle-erase"
+                role="switch"
+                aria-checked={eraseMode}
+                aria-label="제거 모드 켜기/끄기"
+                className={cls('switch', eraseMode && 'on')}
+                onClick={() => {
+                  playCardSelect();
+                  setEraseMode((v) => !v);
+                }}
+              >
+                <span className="switch-thumb" />
+              </button>
+            </div>
+
             <button
               type="button"
               id="btn-mode-practice"
@@ -204,7 +226,7 @@ export function Home({
               className="menu-btn"
               onClick={() => {
                 playCardSelect();
-                onLocal(crazyMode);
+                onLocal(crazyMode, eraseMode);
               }}
             >
               <span className="menu-icon">
@@ -308,7 +330,7 @@ export function Home({
                   className={cls('menu-btn diff-btn', clears > 0 && 'cleared')}
                   onClick={() => {
                     playCardSelect();
-                    onPractice(d.id, guideMode, crazyMode);
+                    onPractice(d.id, guideMode, crazyMode, eraseMode);
                   }}
                 >
                   <span className="menu-copy">

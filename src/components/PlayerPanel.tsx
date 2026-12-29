@@ -37,22 +37,28 @@ export function PlayerPanel(p: Props) {
       <div className="hand" role="group" aria-label={`${p.player.name} 카드`}>
         {p.player.hand.map((n, i) => {
           const cardKey = p.player.handIds?.[i] ?? `${i}:${n}`;
+          const isErase = n === 0;
           const isSelected = p.active && p.selected === i;
           const isWinHint = Boolean(p.controllable && p.winningCards?.has(i));
           return (
             <button
               type="button"
               key={cardKey}
-              className={cls('card', isSelected && 'selected', isWinHint && 'guide-win-card')}
+              className={cls('card', isErase && 'erase-card', isSelected && 'selected', isWinHint && 'guide-win-card')}
               disabled={!p.controllable}
               aria-pressed={isSelected}
-              aria-label={`카드 ${i + 1}: 숫자 ${n}${isWinHint ? ' (승리 가능)' : ''}`}
+              aria-label={
+                isErase
+                  ? `카드 ${i + 1}: 숫자 제거 카드`
+                  : `카드 ${i + 1}: 숫자 ${n}${isWinHint ? ' (승리 가능)' : ''}`
+              }
               onClick={() => p.onSelect(i)}
             >
               {isWinHint && <span className="card-win-tag" aria-hidden>승리</span>}
-              <span className="card-corner tl" aria-hidden>{n}</span>
-              <span className="card-value">{n}</span>
-              <span className="card-corner br" aria-hidden>{n}</span>
+              <span className="card-corner tl" aria-hidden>{isErase ? '×' : n}</span>
+              <span className="card-value">{isErase ? '×' : n}</span>
+              {isErase && <span className="card-erase-sub" aria-hidden>제거</span>}
+              <span className="card-corner br" aria-hidden>{isErase ? '×' : n}</span>
               {p.controllable && !p.flipped && (
                 <kbd className="card-key" aria-hidden>{i + 1}</kbd>
               )}

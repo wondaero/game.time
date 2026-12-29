@@ -102,8 +102,10 @@ export function App() {
           ownedSkinsCount={ownedVisibleCount}
           totalSkinsCount={totalVisibleSkins}
           historyCount={historyList.length}
-          onPractice={(difficulty, guide, crazy) => setMode({ kind: 'practice', difficulty, guide, crazy })}
-          onLocal={(crazy) => setMode({ kind: 'local', crazy })}
+          onPractice={(difficulty, guide, crazy, erase) =>
+            setMode({ kind: 'practice', difficulty, guide, crazy, erase })
+          }
+          onLocal={(crazy, erase) => setMode({ kind: 'local', crazy, erase })}
           onOpenRules={() => setModal('rules')}
           onOpenSkins={() => {
             setProfile(loadProfile());

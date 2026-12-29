@@ -159,11 +159,26 @@ interface Candidate {
 function enumerate(board: readonly Cell[], hand: readonly number[], v: Vision, crazy = false): Candidate[] {
   const out: Candidate[] = [];
   const seen = new Set<number>();
+  const hasFilled = board.some((c) => c !== null);
   for (let cardIdx = 0; cardIdx < hand.length; cardIdx++) {
     const card = hand[cardIdx];
     if (card === undefined || seen.has(card)) continue;
     seen.add(card);
     const kept = hand.filter((_, i) => i !== cardIdx);
+    if (card === 0) {
+      // 제거 카드(ERASE_CARD): 채워진 칸만 제거 가능 (보드가 비어있으면 0번 칸에 버리기)
+      if (!hasFilled) {
+        out.push({ move: { cardIdx, tileIdx: 0 }, board: board.slice(), win: false, kept });
+      } else {
+        for (let tileIdx = 0; tileIdx < TILE_COUNT; tileIdx++) {
+          if (board[tileIdx] === null) continue;
+          const next = board.slice();
+          next[tileIdx] = null;
+          out.push({ move: { cardIdx, tileIdx }, board: next, win: false, kept });
+        }
+      }
+      continue;
+    }
     for (let tileIdx = 0; tileIdx < TILE_COUNT; tileIdx++) {
       const next = board.slice();
       const value = addClock(next[tileIdx], card);

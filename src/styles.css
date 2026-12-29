@@ -4055,6 +4055,40 @@ button:focus-visible {
     0 12px 26px rgba(255, 200, 100, 0.45),
     inset 0 2px 0 rgba(255, 255, 255, 0.65);
 }
+.guide-nav-pill.erase {
+  background: rgba(235, 86, 108, 0.18);
+  border-color: rgba(235, 86, 108, 0.55);
+  color: #ff9eaa;
+}
+.erase-toggle-card.on {
+  border-color: rgba(235, 86, 108, 0.55);
+  background: rgba(235, 86, 108, 0.1);
+}
+.card.erase-card {
+  border-color: rgba(235, 86, 108, 0.72) !important;
+  background: linear-gradient(160deg, #3c1622 0%, #1c0b12 100%) !important;
+  color: #ff9eaa !important;
+}
+.card.erase-card .card-value {
+  color: #ff8e9e !important;
+  transform: translateY(-4px);
+}
+.card.erase-card.selected {
+  border-color: #ff9eaa !important;
+  box-shadow: 0 10px 24px rgba(235, 86, 108, 0.42) !important;
+}
+.card-erase-sub {
+  position: absolute;
+  bottom: 7px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #ffb8c2;
+  pointer-events: none;
+}
 @keyframes bg-spin-cw {
   from {
     transform: rotate(0deg);

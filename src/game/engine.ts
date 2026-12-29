@@ -41,6 +41,8 @@ export interface Placement {
   by: PlayerId | 'system';
 }
 
+export const ERASE_CARD = 0;
+
 export interface GameState {
   board: Cell[];
   players: [Player, Player];
@@ -58,6 +60,8 @@ export interface GameState {
   nextCardId: number;
   /** 크레이지 모드 (5×5 토러스 경계 순환 100라인) */
   crazy?: boolean;
+  /** 제거 모드 (약 1/13 확률로 숫자 제거 카드 등장, 손패 최대 1장) */
+  erase?: boolean;
 }
 
 /* ---------- utils ---------- */
@@ -220,15 +224,32 @@ export function forcedPlacement(board: Cell[], rng: Rng, crazy = false): Placeme
 
 /* ---------- game ---------- */
 
-export function createGame(names: [string, string], rng: Rng, first?: PlayerId, crazy = false): GameState {
+function drawCardFor(rng: Rng, eraseMode: boolean, currentHand: readonly number[]): number {
+  if (eraseMode && !currentHand.includes(ERASE_CARD) && randInt(rng, 1, MAX_NUM + 1) === MAX_NUM + 1) {
+    return ERASE_CARD;
+  }
+  return drawCard(rng);
+}
+
+export function createGame(
+  names: [string, string],
+  rng: Rng,
+  first?: PlayerId,
+  crazy = false,
+  erase = false,
+): GameState {
   let nextCardId = 1;
-  const hand = () => Array.from({ length: HAND_SIZE }, () => drawCard(rng));
+  const dealHand = () => {
+    const h: number[] = [];
+    for (let i = 0; i < HAND_SIZE; i++) h.push(drawCardFor(rng, erase, h));
+    return h;
+  };
   const ids = () => Array.from({ length: HAND_SIZE }, () => nextCardId++);
   return {
     board: Array<Cell>(TILE_COUNT).fill(null),
     players: [
-      { name: names[0], hand: hand(), handIds: ids() },
-      { name: names[1], hand: hand(), handIds: ids() },
+      { name: names[0], hand: dealHand(), handIds: ids() },
+      { name: names[1], hand: dealHand(), handIds: ids() },
     ],
     turn: first ?? (randInt(rng, 0, 1) as PlayerId),
     moveCount: 0,
@@ -239,6 +260,7 @@ export function createGame(names: [string, string], rng: Rng, first?: PlayerId, 
     seq: 0,
     nextCardId,
     crazy,
+    erase,
   };
 }
 
@@ -247,11 +269,19 @@ export function isGameOver(state: GameState): boolean {
 }
 
 export function isValidMove(state: GameState, move: Move): boolean {
-  return (
-    !isGameOver(state) &&
-    Number.isInteger(move.cardIdx) && move.cardIdx >= 0 && move.cardIdx < HAND_SIZE &&
-    Number.isInteger(move.tileIdx) && move.tileIdx >= 0 && move.tileIdx < TILE_COUNT
-  );
+  if (
+    isGameOver(state) ||
+    !Number.isInteger(move.cardIdx) || move.cardIdx < 0 || move.cardIdx >= HAND_SIZE ||
+    !Number.isInteger(move.tileIdx) || move.tileIdx < 0 || move.tileIdx >= TILE_COUNT
+  ) {
+    return false;
+  }
+  const card = state.players[state.turn].hand[move.cardIdx];
+  if (card === ERASE_CARD) {
+    const hasFilled = state.board.some((v) => v !== null);
+    if (hasFilled && state.board[move.tileIdx] === null) return false;
+  }
+  return true;
 }
 
 export function applyMove(state: GameState, move: Move, rng: Rng): GameState {
@@ -260,15 +290,17 @@ export function applyMove(state: GameState, move: Move, rng: Rng): GameState {
   const me = state.turn;
   const player = state.players[me];
   const card = player.hand[move.cardIdx];
+  const isErase = card === ERASE_CARD;
 
   const board = state.board.slice();
   const prevValue = board[move.tileIdx];
-  const value = addClock(prevValue, card);
-  board[move.tileIdx] = value;
+  const value = isErase ? 0 : addClock(prevValue, card);
+  board[move.tileIdx] = isErase ? null : value;
   const placements: Placement[] = [{ tileIdx: move.tileIdx, prevValue, added: card, value, by: me }];
 
   const hand = player.hand.slice();
-  hand[move.cardIdx] = drawCard(rng);
+  const remaining = hand.filter((_, i) => i !== move.cardIdx);
+  hand[move.cardIdx] = drawCardFor(rng, Boolean(state.erase), remaining);
   const handIds = player.handIds ? player.handIds.slice() : Array.from({ length: HAND_SIZE }, (_, i) => i + 1);
   const nextCardId = (state.nextCardId ?? HAND_SIZE * 2 + 1) + 1;
   handIds[move.cardIdx] = nextCardId - 1;
@@ -288,7 +320,7 @@ export function applyMove(state: GameState, move: Move, rng: Rng): GameState {
   };
 
   const crazy = Boolean(state.crazy);
-  const winLines = winLinesAt(board, move.tileIdx, crazy);
+  const winLines = isErase ? [] : winLinesAt(board, move.tileIdx, crazy);
   if (winLines.length) return { ...base, winner: me, winLines };
 
   if (moveCount >= MAX_MOVES) {
