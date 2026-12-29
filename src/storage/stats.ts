@@ -26,6 +26,7 @@ export const EMPTY_STATS: PlayerStats = {
     intermediate: 0,
     advanced: 0,
     master: 0,
+    unknown: 0,
   },
 };
 

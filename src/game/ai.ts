@@ -19,7 +19,7 @@ import {
   type Cell, type GameState, type Move, type Rng,
 } from './engine';
 
-export type Difficulty = 'beginner' | 'intermediate' | 'advanced' | 'master';
+export type Difficulty = 'beginner' | 'intermediate' | 'advanced' | 'master' | 'unknown';
 
 export interface Profile {
   /** 같은 숫자(333)를 볼 확률 */
@@ -34,6 +34,8 @@ export interface Profile {
   plan: number;
   /** 상대 응수 + 외통수(공격/방어)까지 계산 */
   deep: boolean;
+  /** 중앙 장악 + 다중 승리각 + 상대 위협 억제 포지션 평가 */
+  positional?: boolean;
 }
 
 export const PROFILES: Record<Difficulty, Profile> = {
@@ -41,6 +43,7 @@ export const PROFILES: Record<Difficulty, Profile> = {
   intermediate: { same: 0.9, asc: 0.9, desc: 0.9, diag: 0.6, plan: 0.4, deep: false },
   advanced: { same: 0.9, asc: 0.9, desc: 0.9, diag: 0.9, plan: 0.7, deep: false },
   master: { same: 1, asc: 1, desc: 1, diag: 1, plan: 1, deep: true },
+  unknown: { same: 1, asc: 1, desc: 1, diag: 1, plan: 1, deep: true, positional: true },
 };
 
 export const DIFFICULTIES: { id: Difficulty; label: string; desc: string }[] = [
@@ -48,7 +51,8 @@ export const DIFFICULTIES: { id: Difficulty; label: string; desc: string }[] = [
   { id: 'beginner', label: '초보', desc: '이제 막 시계 보는 법을 배웠어요.' },
   { id: 'intermediate', label: '중급', desc: '제법 시간을 읽을 줄 알아요.' },
   { id: 'advanced', label: '고수', desc: '쉽게 틈을 보이지 않아요.' },
-  { id: 'master', label: '초고수', desc: '시간의 주인. 이길 수 있을까요?' },
+  { id: 'master', label: '초고수', desc: '빈틈없는 수읽기.' },
+  { id: 'unknown', label: '???', desc: '시간 너머의 존재. 포석까지 읽습니다.' },
 ];
 
 export const difficultyLabel = (d: Difficulty) => DIFFICULTIES.find((x) => x.id === d)!.label;
@@ -229,21 +233,31 @@ export function decide(state: GameState, difficulty: Difficulty, rng: Rng): Deci
   if (!safe.length) return { move: best(cands, (c) => -danger.get(c)!, rng).move, reason: 'desperate' };
   const threatened = winMask(state.board.slice(), vision, oppMask) !== 0;
 
-  // 3-a. 초고수: 상대의 모든 응수를 보고 (외통수 공격 / 상대 외통수 방어 / 최악의 경우 승률)
+  // 3-a. 초고수 / ???: 상대의 모든 응수를 보고 (외통수 공격 / 상대 외통수 방어 / 최악의 경우 승률 + 포지션 평가)
   if (profile.deep) {
+    const usePositional = Boolean(profile.positional);
     const move = best(
       safe,
       (c) => {
         let worstChance = Infinity;
         let allowsForced = false;
+        let worstOppThreat = 0;
         for (const reply of enumerate(c.board, oppHand, vision)) {
           const p = nextWinChance(reply.board, c.kept, vision);
           if (p < worstChance) worstChance = p;
           if (!allowsForced && isOpponentForced(reply, c.kept)) allowsForced = true;
-          if (allowsForced && worstChance === 0) break;
+          if (usePositional) {
+            const oppThreat = popcount(winMask(reply.board, vision)) / MAX_NUM;
+            if (oppThreat > worstOppThreat) worstOppThreat = oppThreat;
+          }
+          if (allowsForced && worstChance === 0 && !usePositional) break;
         }
-        // 상대 외통수 허용 금지 > 외통수(worstChance=1) > 최악 승률 > 즉시 승률
-        return (allowsForced ? 0 : 10) + worstChance + 0.01 * nextWinChance(c.board, c.kept, vision);
+        const base = (allowsForced ? 0 : 10) + worstChance + 0.01 * nextWinChance(c.board, c.kept, vision);
+        if (!usePositional) return base;
+        // ??? 전용 포지션 휴리스틱: 중앙/교차라인 장악 + 다중 승리각(텐파이) + 상대 위협 억제
+        const lineControl = LINES_BY_TILE[c.move.tileIdx].length / 10;
+        const myThreats = popcount(winMask(c.board, vision)) / MAX_NUM;
+        return base + 0.06 * myThreats - 0.08 * worstOppThreat + 0.03 * lineControl;
       },
       rng,
     ).move;

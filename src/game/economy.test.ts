@@ -53,7 +53,7 @@ describe('economy & ranking', () => {
   });
 
   it('골드 지급표: AI 1~4G, 랭크 하급 3G / 동급 5G / 상급 10G', () => {
-    expect(AI_WIN_GOLD).toEqual({ beginner: 1, intermediate: 2, advanced: 3, master: 4 });
+    expect(AI_WIN_GOLD).toEqual({ beginner: 1, intermediate: 2, advanced: 3, master: 4, unknown: 5 });
     expect(calcRankGold(1, 0, true)).toBe(3);
     expect(calcRankGold(1, 1, true)).toBe(5);
     expect(calcRankGold(1, 2, true)).toBe(10);

@@ -108,6 +108,7 @@ export const AI_WIN_GOLD: Record<Difficulty, number> = {
   intermediate: 2,
   advanced: 3,
   master: 4,
+  unknown: 5,
 };
 
 export interface RankUpdateResult {

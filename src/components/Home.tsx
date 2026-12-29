@@ -42,6 +42,7 @@ const TIER_DOTS: Record<Difficulty, number> = {
   intermediate: 2,
   advanced: 3,
   master: 4,
+  unknown: 5,
 };
 
 export function Home({
@@ -171,7 +172,7 @@ export function Home({
               </span>
               <span className="menu-copy">
                 <strong>AI 대결</strong>
-                <small>초보부터 초고수까지 4단계 두뇌전</small>
+                <small>초보부터 ???까지 5단계 두뇌전</small>
               </span>
             </button>
 
@@ -292,7 +293,7 @@ export function Home({
                     <span className="diff-title-row">
                       <strong>{d.label}</strong>
                       <span className="tier-pips" aria-label={`난이도 ${dots}단계`}>
-                        {[1, 2, 3, 4].map((n) => (
+                        {[1, 2, 3, 4, 5].map((n) => (
                           <i key={n} className={n <= dots ? 'on' : ''} />
                         ))}
                       </span>
