@@ -3902,6 +3902,159 @@ button:focus-visible {
     0 4px 12px rgba(18, 8, 34, 0.42),
     inset 0 1px 0 rgba(255, 235, 190, 0.28);
 }
+
+/* =========================================================
+ * 풀세트 테마 1: 시계 미궁 · 풀세트 (A안 — 황동 조각 베젤 + 각인 타일 + 천문 타로 카드)
+ * ========================================================= */
+.app-shell[data-board='board.labyrinth-full'] .home-card {
+  background: rgba(9, 15, 27, 0.82);
+  backdrop-filter: blur(14px);
+  border: 1.5px solid rgba(240, 207, 130, 0.42);
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.72),
+    inset 0 0 0 3px rgba(240, 207, 130, 0.08);
+}
+.app-shell[data-board='board.labyrinth-full'] .bezel {
+  position: relative;
+  border: 2.5px solid #c99e4c;
+  background: linear-gradient(160deg, #4b3b1e 0%, #1d1914 48%, #3c2e16 100%);
+  box-shadow:
+    0 22px 54px rgba(0, 0, 0, 0.8),
+    0 0 28px rgba(240, 207, 130, 0.22),
+    inset 0 0 0 2px rgba(255, 232, 168, 0.28),
+    inset 0 0 18px rgba(0, 0, 0, 0.75);
+}
+.app-shell[data-board='board.labyrinth-full'] .bezel::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border: 1px solid rgba(240, 207, 130, 0.38);
+  border-radius: inherit;
+  pointer-events: none;
+}
+.app-shell[data-board='board.labyrinth-full'] .tile {
+  background:
+    radial-gradient(circle at 50% 50%, rgba(240, 207, 130, 0.06) 0%, transparent 62%),
+    linear-gradient(155deg, rgba(16, 25, 42, 0.92), rgba(9, 14, 24, 0.95));
+  border: 1px solid rgba(240, 207, 130, 0.26);
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.38);
+}
+.app-shell[data-board='board.labyrinth-full'] .tile.filled {
+  background:
+    radial-gradient(circle at 50% 25%, rgba(240, 207, 130, 0.16), transparent 64%),
+    linear-gradient(155deg, #21324e 0%, #111b2d 100%);
+  border: 1.6px solid rgba(240, 207, 130, 0.68);
+  box-shadow:
+    0 5px 14px rgba(0, 0, 0, 0.56),
+    inset 0 0 0 2px rgba(240, 207, 130, 0.18),
+    inset 0 1px 0 rgba(255, 240, 195, 0.35);
+}
+.app-shell[data-board='board.labyrinth-full'] .tile.filled .tile-num {
+  color: #fceec8;
+  text-shadow: 0 2px 8px rgba(240, 207, 130, 0.35), 0 1px 2px rgba(0, 0, 0, 0.85);
+}
+.app-shell[data-board='board.labyrinth-full'] .card {
+  position: relative;
+  background:
+    radial-gradient(circle at 50% 50%, transparent 38%, rgba(240, 207, 130, 0.22) 39%, rgba(240, 207, 130, 0.22) 41%, transparent 42%),
+    radial-gradient(circle at 50% 50%, rgba(240, 207, 130, 0.12) 0%, transparent 56%),
+    linear-gradient(160deg, #22304a 0%, #101828 60%, #1d2638 100%);
+  border: 1.8px solid #d8b262;
+  box-shadow:
+    0 8px 18px rgba(0, 0, 0, 0.6),
+    inset 0 0 0 3px rgba(14, 20, 34, 0.85),
+    inset 0 0 0 4px rgba(240, 207, 130, 0.34);
+}
+.app-shell[data-board='board.labyrinth-full'] .card .card-value {
+  color: #fceec8;
+  text-shadow: 0 2px 10px rgba(240, 207, 130, 0.45);
+}
+.app-shell[data-board='board.labyrinth-full'] .card.selected {
+  border-color: #ffe399;
+  box-shadow:
+    0 12px 26px rgba(240, 207, 130, 0.34),
+    inset 0 0 0 3px rgba(24, 34, 54, 0.85),
+    inset 0 0 0 4px rgba(255, 227, 153, 0.72);
+}
+
+/* =========================================================
+ * 풀세트 테마 2: 황혼의 시계탑 · 풀세트 (B안 — 보석 베젤 + 글로시 컬러 타일 + 애니 판타지 카드)
+ * ========================================================= */
+.app-shell[data-board='board.tower-full'] .home-card {
+  background: rgba(30, 17, 52, 0.76);
+  backdrop-filter: blur(14px);
+  border: 2px solid rgba(255, 228, 148, 0.52);
+  box-shadow:
+    0 22px 54px rgba(18, 6, 36, 0.7),
+    inset 0 1px 0 rgba(255, 245, 215, 0.35);
+}
+.app-shell[data-board='board.tower-full'] .bezel {
+  border: 3px solid #f2c96b;
+  background: linear-gradient(155deg, #68458a 0%, #2a1844 50%, #523270 100%);
+  box-shadow:
+    0 20px 50px rgba(16, 6, 34, 0.75),
+    0 0 30px rgba(255, 214, 130, 0.28),
+    inset 0 0 0 2px rgba(116, 236, 255, 0.32),
+    inset 0 2px 0 rgba(255, 248, 220, 0.45);
+}
+.app-shell[data-board='board.tower-full'] .tile {
+  background: linear-gradient(165deg, rgba(46, 28, 76, 0.84), rgba(24, 14, 44, 0.88));
+  border: 1.5px solid rgba(255, 228, 148, 0.32);
+  border-radius: 12px;
+}
+/* 글로시 보석 타일 5색 순환 (시안 B의 컬러풀한 셀셰이딩 타일 재현) */
+.app-shell[data-board='board.tower-full'] .tile.filled {
+  border: 2px solid #ffe494;
+  box-shadow:
+    0 5px 12px rgba(18, 6, 36, 0.55),
+    inset 0 2px 0 rgba(255, 255, 255, 0.42),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.28);
+}
+.app-shell[data-board='board.tower-full'] .tile.filled:nth-child(5n + 1) {
+  background: linear-gradient(175deg, #f2b441 0%, #c97b1e 100%);
+}
+.app-shell[data-board='board.tower-full'] .tile.filled:nth-child(5n + 2) {
+  background: linear-gradient(175deg, #4da6e8 0%, #2365a8 100%);
+}
+.app-shell[data-board='board.tower-full'] .tile.filled:nth-child(5n + 3) {
+  background: linear-gradient(175deg, #4ec97c 0%, #1f854d 100%);
+}
+.app-shell[data-board='board.tower-full'] .tile.filled:nth-child(5n + 4) {
+  background: linear-gradient(175deg, #e05a65 0%, #9c2939 100%);
+}
+.app-shell[data-board='board.tower-full'] .tile.filled:nth-child(5n) {
+  background: linear-gradient(175deg, #a66be8 0%, #6534a8 100%);
+}
+.app-shell[data-board='board.tower-full'] .tile.filled .tile-num {
+  color: #ffffff;
+  text-shadow:
+    0 2px 0 rgba(20, 8, 36, 0.65),
+    0 0 10px rgba(255, 245, 210, 0.4);
+}
+.app-shell[data-board='board.tower-full'] .card {
+  border: 2.2px solid #ffe494;
+  border-radius: 13px;
+  background:
+    radial-gradient(circle at 50% 24%, rgba(255, 244, 196, 0.34), transparent 58%),
+    linear-gradient(165deg, #5c3c8c 0%, #2e1b52 55%, #47286d 100%);
+  box-shadow:
+    0 8px 18px rgba(16, 6, 36, 0.6),
+    inset 0 2px 0 rgba(255, 252, 232, 0.45),
+    inset 0 0 0 3px rgba(255, 228, 148, 0.24);
+}
+.app-shell[data-board='board.tower-full'] .card .card-value {
+  color: #ffffff;
+  text-shadow: 0 2px 0 rgba(28, 12, 52, 0.75), 0 0 12px rgba(255, 228, 148, 0.55);
+}
+.app-shell[data-board='board.tower-full'] .card.selected {
+  border-color: #ffffff;
+  background:
+    radial-gradient(circle at 50% 24%, rgba(255, 248, 210, 0.52), transparent 60%),
+    linear-gradient(165deg, #f0a448 0%, #b85828 100%);
+  box-shadow:
+    0 12px 26px rgba(255, 200, 100, 0.45),
+    inset 0 2px 0 rgba(255, 255, 255, 0.65);
+}
 @keyframes bg-spin-cw {
   from {
     transform: rotate(0deg);

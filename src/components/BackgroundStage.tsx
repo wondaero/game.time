@@ -39,8 +39,13 @@ const MOTES = Array.from({ length: 14 }, (_, i) => ({
  * - board.chronotower (B안): 황혼빛 애니풍 시계탑 실루엣 · 초승달 · 흘러가는 구름 · 마법진 룬
  */
 export function BackgroundStage({ boardId }: Props) {
-  if (boardId === 'board.labyrinth-art' || boardId === 'board.tower-art') {
-    const isTower = boardId === 'board.tower-art';
+  if (
+    boardId === 'board.labyrinth-art' ||
+    boardId === 'board.tower-art' ||
+    boardId === 'board.labyrinth-full' ||
+    boardId === 'board.tower-full'
+  ) {
+    const isTower = boardId === 'board.tower-art' || boardId === 'board.tower-full';
     return (
       <div className={`bg-stage bg-stage-art ${isTower ? 'art-tower' : 'art-labyrinth'}`} aria-hidden="true">
         <div
