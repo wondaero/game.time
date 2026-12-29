@@ -129,7 +129,7 @@ export function Home({
           title={tierTooltip}
           aria-hidden="true"
         >
-          <TierClockBadge tierIdx={profile.tierIdx} rp={profile.rp} size={112} variant="hero" />
+          <TierClockBadge tierIdx={profile.tierIdx} rp={profile.rp} size={112} variant="hero" liveTime />
         </div>
 
         <h1 className="brand-title">시간에 갇힌 자</h1>

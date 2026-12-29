@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { TIERS, type TierGrade } from '../game/economy';
 
 interface Props {
@@ -7,6 +7,19 @@ interface Props {
   rp: number;
   size?: number;
   variant?: 'badge' | 'hero';
+  /** true이면 티어 점수가 아니라 실제 현재 시각으로 시침·분침·초침(또는 디지털 시계)이 실시간 움직임 */
+  liveTime?: boolean;
+}
+
+function useNow(enabled: boolean): Date {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    if (!enabled) return;
+    setNow(new Date());
+    const id = window.setInterval(() => setNow(new Date()), 1000);
+    return () => window.clearInterval(id);
+  }, [enabled]);
+  return now;
 }
 
 const PALETTE: Record<
@@ -71,11 +84,27 @@ const PALETTE: Record<
 
 /**
  * 언랭크(티어 없음) 전용 기본 디지털 시계.
- * 타이틀 히어로와 상단 배지 모두에서 깔끔하게 읽히도록 설계.
+ * liveTime=true일 때 실제 현재 시각(HH:MM)과 초(SS)를 실시간으로 표시한다.
  */
-function UnrankedDigitalClock({ size, variant }: { size: number; variant: 'badge' | 'hero' }) {
+function UnrankedDigitalClock({
+  size,
+  variant,
+  liveTime,
+  now,
+}: {
+  size: number;
+  variant: 'badge' | 'hero';
+  liveTime: boolean;
+  now: Date;
+}) {
   const uid = useId().replace(/:/g, '');
   const isHero = variant === 'hero';
+  const hh = String(now.getHours()).padStart(2, '0');
+  const mm = String(now.getMinutes()).padStart(2, '0');
+  const ss = String(now.getSeconds()).padStart(2, '0');
+  const sep = now.getSeconds() % 2 === 0 ? ':' : ' ';
+  const readout = liveTime ? `${hh}${sep}${mm}` : '--:--';
+
   return (
     <svg
       width={size}
@@ -107,7 +136,7 @@ function UnrankedDigitalClock({ size, variant }: { size: number; variant: 'badge
         stroke={`url(#unr-rim-${uid})`}
         strokeWidth={isHero ? 5 : 7}
       />
-      {/* 상단/하단 버튼 러그 */}
+      {/* 상단 버튼 러그 */}
       <rect x="34" y="16" width="18" height="6" rx="2.5" fill="#4f5766" />
       <rect x="68" y="16" width="18" height="6" rx="2.5" fill="#4f5766" />
 
@@ -123,18 +152,18 @@ function UnrankedDigitalClock({ size, variant }: { size: number; variant: 'badge
         strokeWidth="2"
       />
 
-      {/* 디지털 시간 표시 (--:--) */}
+      {/* 디지털 시간 표시 */}
       <text
         x="60"
-        y="67"
+        y="66"
         textAnchor="middle"
         fill="#89c4d4"
-        fontSize={isHero ? '28' : '32'}
+        fontSize={isHero ? '25' : '30'}
         fontWeight="700"
         fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
-        letterSpacing="2"
+        letterSpacing="1.5"
       >
-        --:--
+        {readout}
       </text>
 
       {isHero && (
@@ -147,7 +176,7 @@ function UnrankedDigitalClock({ size, variant }: { size: number; variant: 'badge
           fontWeight="600"
           letterSpacing="1.8"
         >
-          UNRANKED
+          {liveTime ? `UNRANKED · ${ss}s` : 'UNRANKED'}
         </text>
       )}
     </svg>
@@ -156,14 +185,15 @@ function UnrankedDigitalClock({ size, variant }: { size: number; variant: 'badge
 
 /**
  * 4대 재질(동·은·금·다이아) × 3단계(1·2·3단) 실시간 시계 티어 엠블럼.
- * - 실제 내 티어(1~12시)와 점수(분, 12시는 초까지)에 맞춰 시침·분침·초침이 회전한다.
- * - tierIdx === null 이면 언랭크 기본 디지털 시계를 표시한다.
+ * - liveTime=true(타이틀 화면): 실제 현재 시각으로 시침·분침·초침이 실시간 움직인다.
+ * - liveTime=false(티어 배지): 내 티어(1~12시)와 점수(분, 12시는 초)에 맞춰 회전한다.
  */
-export function TierClockBadge({ tierIdx, rp, size = 20, variant = 'badge' }: Props) {
+export function TierClockBadge({ tierIdx, rp, size = 20, variant = 'badge', liveTime = false }: Props) {
   const uid = useId().replace(/:/g, '');
+  const now = useNow(liveTime);
 
   if (tierIdx === null || tierIdx === undefined) {
-    return <UnrankedDigitalClock size={size} variant={variant} />;
+    return <UnrankedDigitalClock size={size} variant={variant} liveTime={liveTime} now={now} />;
   }
 
   const tier = TIERS[Math.min(TIERS.length - 1, Math.max(0, tierIdx))] ?? TIERS[0];
@@ -173,11 +203,13 @@ export function TierClockBadge({ tierIdx, rp, size = 20, variant = 'badge' }: Pr
   const faceGrad = `tier-face-${uid}`;
   const glowGrad = `tier-glow-${uid}`;
 
-  const mins = tier.zeroSum ? Math.floor(rp / 60) % 60 : rp % 60;
-  const secs = tier.zeroSum ? rp % 60 : 0;
+  const hours = liveTime ? now.getHours() % 12 : tier.hour % 12;
+  const mins = liveTime ? now.getMinutes() : tier.zeroSum ? Math.floor(rp / 60) % 60 : rp % 60;
+  const secs = liveTime ? now.getSeconds() : tier.zeroSum ? rp % 60 : 0;
+  const showSecondHand = liveTime || tier.zeroSum;
 
-  const hourDeg = (tier.hour % 12) * 30 + mins * 0.5;
-  const minDeg = mins * 6;
+  const hourDeg = hours * 30 + mins * 0.5;
+  const minDeg = mins * 6 + (liveTime ? secs * 0.1 : 0);
   const secDeg = secs * 6;
 
   return (
@@ -329,8 +361,8 @@ export function TierClockBadge({ tierIdx, rp, size = 20, variant = 'badge' }: Pr
         strokeLinecap="round"
       />
 
-      {/* 12시 전용 초침 */}
-      {tier.zeroSum && (
+      {/* 초침 (타이틀 실시간 시계 또는 12시 티어) */}
+      {showSecondHand && (
         <line
           x1="60"
           y1="68"
