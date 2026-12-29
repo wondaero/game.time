@@ -55,6 +55,7 @@ function saveStats(stats: PlayerStats) {
 
 export function getUnlockedSkinIds(stats: PlayerStats): Set<string> {
   const unlocked = new Set<string>([
+    'board.labyrinth-full',
     'board.obsidian',
     'board.porcelain',
     'number.classic',
