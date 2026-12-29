@@ -20,8 +20,8 @@ import {
 } from '../audio/sound';
 
 export type GameMode =
-  | { kind: 'practice'; difficulty: Difficulty; guide?: boolean }
-  | { kind: 'local' };
+  | { kind: 'practice'; difficulty: Difficulty; guide?: boolean; crazy?: boolean }
+  | { kind: 'local'; crazy?: boolean };
 
 export interface AIView {
   phase: 'idle' | 'thinking' | 'aiming';
@@ -74,7 +74,7 @@ export interface UseGameOptions {
 /** 플레이어 0 = 아래(사람), 플레이어 1 = 위(AI 또는 맞은편 사람) */
 export function useGame(mode: GameMode, options: UseGameOptions) {
   const { turnMs, placeSounds, onGameEnd } = options;
-  const [initial] = useState<GameState>(() => createGame(namesFor(mode), rng));
+  const [initial] = useState<GameState>(() => createGame(namesFor(mode), rng, undefined, Boolean(mode.crazy)));
   const [state, setState] = useState<GameState>(initial);
   const [history, setHistory] = useState<GameState[]>([initial]);
   const stateRef = useRef(state);
@@ -363,7 +363,7 @@ export function useGame(mode: GameMode, options: UseGameOptions) {
   const restart = useCallback(() => {
     clearAllTimers();
     endedSeqRef.current = null;
-    const g = createGame(namesFor(mode), rng);
+    const g = createGame(namesFor(mode), rng, undefined, Boolean(mode.crazy));
     stateRef.current = g;
     historyRef.current = [g];
     setState(g);

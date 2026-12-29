@@ -28,8 +28,8 @@ interface Props {
   ownedSkinsCount: number;
   totalSkinsCount: number;
   historyCount: number;
-  onPractice: (d: Difficulty, guide: boolean) => void;
-  onLocal: () => void;
+  onPractice: (d: Difficulty, guide: boolean, crazy: boolean) => void;
+  onLocal: (crazy: boolean) => void;
   onOpenRules: () => void;
   onOpenSkins: () => void;
   onOpenHistory: () => void;
@@ -62,6 +62,7 @@ export function Home({
 }: Props) {
   const [picking, setPicking] = useState(false);
   const [guideMode, setGuideMode] = useState(false);
+  const [crazyMode, setCrazyMode] = useState(false);
   const totalGames = stats.wins + stats.losses + stats.draws;
   const winRate = totalGames > 0 ? Math.round((stats.wins / totalGames) * 100) : 0;
   const tier = profile.tierIdx !== null ? (TIERS[profile.tierIdx] ?? TIERS[0]) : null;
@@ -158,6 +159,27 @@ export function Home({
 
         {!picking ? (
           <div className="menu">
+            <div className={cls('guide-toggle-card crazy-toggle-card', crazyMode && 'on')}>
+              <div className="guide-toggle-copy">
+                <strong>크레이지 모드 · 경계 순환</strong>
+                <small>상하·좌우·대각선 보드 끝이 반대편과 이어지는 100라인 규칙</small>
+              </div>
+              <button
+                type="button"
+                id="btn-toggle-crazy"
+                role="switch"
+                aria-checked={crazyMode}
+                aria-label="크레이지 모드 켜기/끄기"
+                className={cls('switch', crazyMode && 'on')}
+                onClick={() => {
+                  playCardSelect();
+                  setCrazyMode((v) => !v);
+                }}
+              >
+                <span className="switch-thumb" />
+              </button>
+            </div>
+
             <button
               type="button"
               id="btn-mode-practice"
@@ -182,7 +204,7 @@ export function Home({
               className="menu-btn"
               onClick={() => {
                 playCardSelect();
-                onLocal();
+                onLocal(crazyMode);
               }}
             >
               <span className="menu-icon">
@@ -286,7 +308,7 @@ export function Home({
                   className={cls('menu-btn diff-btn', clears > 0 && 'cleared')}
                   onClick={() => {
                     playCardSelect();
-                    onPractice(d.id, guideMode);
+                    onPractice(d.id, guideMode, crazyMode);
                   }}
                 >
                   <span className="menu-copy">

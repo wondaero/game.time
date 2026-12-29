@@ -26,13 +26,13 @@ const EMPTY_HINTS: GuideHints = {
   unsafeTiles: new Set(),
 };
 
-function canHandWinNow(board: Cell[], hand: readonly number[]): boolean {
+function canHandWinNow(board: Cell[], hand: readonly number[], crazy: boolean): boolean {
   const seen = new Set<number>();
   for (const card of hand) {
     if (seen.has(card)) continue;
     seen.add(card);
     for (let t = 0; t < TILE_COUNT; t++) {
-      if (wouldWin(board, t, addClock(board[t], card))) return true;
+      if (wouldWin(board, t, addClock(board[t], card), crazy)) return true;
     }
   }
   return false;
@@ -44,6 +44,7 @@ function canHandWinNow(board: Cell[], hand: readonly number[]): boolean {
 export function analyzeGuide(state: GameState, selectedCardIdx: number | null): GuideHints {
   if (isGameOver(state)) return EMPTY_HINTS;
 
+  const crazy = Boolean(state.crazy);
   const me = state.turn;
   const myHand = state.players[me].hand;
   const oppHand = state.players[other(me)].hand;
@@ -58,7 +59,7 @@ export function analyzeGuide(state: GameState, selectedCardIdx: number | null): 
   for (let ci = 0; ci < myHand.length; ci++) {
     const card = myHand[ci];
     for (let t = 0; t < TILE_COUNT; t++) {
-      if (wouldWin(board, t, addClock(board[t], card))) {
+      if (wouldWin(board, t, addClock(board[t], card), crazy)) {
         winningCards.add(ci);
         if (selectedCardIdx === ci) winTiles.add(t);
       }
@@ -69,7 +70,7 @@ export function analyzeGuide(state: GameState, selectedCardIdx: number | null): 
   const oppUnique = Array.from(new Set(oppHand));
   for (let t = 0; t < TILE_COUNT; t++) {
     for (const card of oppUnique) {
-      if (wouldWin(board, t, addClock(board[t], card))) {
+      if (wouldWin(board, t, addClock(board[t], card), crazy)) {
         threatTiles.add(t);
         break;
       }
@@ -83,7 +84,7 @@ export function analyzeGuide(state: GameState, selectedCardIdx: number | null): 
       if (winTiles.has(t)) continue; // 내가 바로 이기면 안전
       const prev = board[t];
       board[t] = addClock(prev, card);
-      if (canHandWinNow(board, oppUnique)) {
+      if (canHandWinNow(board, oppUnique, crazy)) {
         unsafeTiles.add(t);
       }
       board[t] = prev;

@@ -131,16 +131,35 @@ export function Board({
             );
           })}
 
-          {/* 승리 3칸을 관통하는 SVG 황금 라인 */}
+          {/* 승리 3칸을 관통하는 SVG 황금 라인 (크레이지 토러스 경계 순환 시 포털 분절선 처리) */}
           {state.winLines.length > 0 && (
             <svg key={`wl-${state.seq}`} className="win-lines-svg" viewBox="0 0 100 100" aria-hidden>
               {state.winLines.map((line, idx) => {
-                const [x1, y1] = tileCenter(line[0]);
-                const [x2, y2] = tileCenter(line[line.length - 1]);
+                const segs: [number, number, number, number][] = [];
+                for (let s = 0; s < line.length - 1; s++) {
+                  const u = line[s];
+                  const v = line[s + 1];
+                  const [x1, y1] = tileCenter(u);
+                  const [x2, y2] = tileCenter(v);
+                  const r1 = Math.floor(u / SIZE), c1 = u % SIZE;
+                  const r2 = Math.floor(v / SIZE), c2 = v % SIZE;
+                  if (Math.abs(r2 - r1) <= 1 && Math.abs(c2 - c1) <= 1) {
+                    segs.push([x1, y1, x2, y2]);
+                  } else {
+                    const dr = ((r2 - r1 + SIZE + 1) % SIZE) - 1;
+                    const dc = ((c2 - c1 + SIZE + 1) % SIZE) - 1;
+                    segs.push([x1, y1, x1 + dc * 11, y1 + dr * 11]);
+                    segs.push([x2 - dc * 11, y2 - dr * 11, x2, y2]);
+                  }
+                }
                 return (
                   <g key={idx}>
-                    <line x1={x1} y1={y1} x2={x2} y2={y2} className="win-beam-glow" />
-                    <line x1={x1} y1={y1} x2={x2} y2={y2} className="win-beam" />
+                    {segs.map(([x1, y1, x2, y2], k) => (
+                      <g key={k}>
+                        <line x1={x1} y1={y1} x2={x2} y2={y2} className="win-beam-glow" />
+                        <line x1={x1} y1={y1} x2={x2} y2={y2} className="win-beam" />
+                      </g>
+                    ))}
                   </g>
                 );
               })}

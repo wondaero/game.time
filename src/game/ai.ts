@@ -14,7 +14,7 @@
  *  정방향 = 왼→오, 위→아래로 읽을 때 1씩 커짐 (123). 역방향 = 작아짐 (321).
  */
 import {
-  LINES_BY_TILE, MAX_NUM, SIZE, TILE_COUNT,
+  CRAZY_LINES_BY_TILE, LINES_BY_TILE, MAX_NUM, SIZE, TILE_COUNT,
   addClock, clockStep, other, pick,
   type Cell, type GameState, type Move, type Rng,
 } from './engine';
@@ -80,12 +80,15 @@ interface VLine {
   c: number;
   diag: boolean;
 }
-const VLINES_BY_TILE: VLine[][] = LINES_BY_TILE.map((lines) =>
-  lines.map(([a, b, c]) => ({
-    a, b, c,
-    diag: Math.floor(a / SIZE) !== Math.floor(b / SIZE) && a % SIZE !== b % SIZE,
-  })),
-);
+const toVLines = (src: typeof LINES_BY_TILE): VLine[][] =>
+  src.map((lines) =>
+    lines.map(([a, b, c]) => ({
+      a, b, c,
+      diag: Math.floor(a / SIZE) !== Math.floor(b / SIZE) && a % SIZE !== b % SIZE,
+    })),
+  );
+const VLINES_BY_TILE: VLine[][] = toVLines(LINES_BY_TILE);
+const CRAZY_VLINES_BY_TILE: VLine[][] = toVLines(CRAZY_LINES_BY_TILE);
 
 function sees(v: Vision, a: Cell, b: Cell, c: Cell): boolean {
   if (a === null || b === null || c === null) return false;
@@ -95,11 +98,12 @@ function sees(v: Vision, a: Cell, b: Cell, c: Cell): boolean {
 }
 
 /** 시야 v 로 봤을 때, tile 에 value 를 놓으면 이긴다고 인식하는지 (board 는 잠깐 변경 후 원복) */
-export function seesWin(v: Vision, board: Cell[], tile: number, value: number): boolean {
+export function seesWin(v: Vision, board: Cell[], tile: number, value: number, crazy = false): boolean {
   const prev = board[tile];
   board[tile] = value;
   let win = false;
-  for (const l of VLINES_BY_TILE[tile]) {
+  const lines = (crazy ? CRAZY_VLINES_BY_TILE : VLINES_BY_TILE)[tile];
+  for (const l of lines) {
     if (l.diag && !v.diag) continue;
     if (sees(v, board[l.a], board[l.b], board[l.c])) {
       win = true;
@@ -121,25 +125,25 @@ const popcount = (m: number) => {
 };
 
 /** 이 보드에서 놓기만 하면 이기는 카드 값들의 비트마스크. values 로 검사 대상 제한 가능 */
-function winMask(board: Cell[], v: Vision, values = ALL_VALUES): number {
+function winMask(board: Cell[], v: Vision, values = ALL_VALUES, crazy = false): number {
   let mask = 0;
   for (let t = 0; t < TILE_COUNT && mask !== values; t++)
     for (let n = 1; n <= MAX_NUM; n++) {
       const bit = 1 << n;
       if (!(values & bit) || mask & bit) continue;
-      if (seesWin(v, board, t, addClock(board[t], n))) mask |= bit;
+      if (seesWin(v, board, t, addClock(board[t], n), crazy)) mask |= bit;
     }
   return mask;
 }
 
-const canWinWith = (board: Cell[], cards: readonly number[], v: Vision) => {
+const canWinWith = (board: Cell[], cards: readonly number[], v: Vision, crazy = false) => {
   const m = handMask(cards);
-  return m !== 0 && winMask(board, v, m) !== 0;
+  return m !== 0 && winMask(board, v, m, crazy) !== 0;
 };
 
 /** 다음 내 턴에 이길 확률: 남은 카드로 이길 수 있으면 1, 아니면 새 카드(1~12)가 승리값일 확률 */
-function nextWinChance(board: Cell[], kept: readonly number[], v: Vision): number {
-  const mask = winMask(board, v);
+function nextWinChance(board: Cell[], kept: readonly number[], v: Vision, crazy = false): number {
+  const mask = winMask(board, v, ALL_VALUES, crazy);
   if (mask & handMask(kept)) return 1;
   return popcount(mask) / MAX_NUM;
 }
@@ -152,7 +156,7 @@ interface Candidate {
 }
 
 /** 같은 숫자 카드는 결과가 같으므로 한 번만 탐색 */
-function enumerate(board: readonly Cell[], hand: readonly number[], v: Vision): Candidate[] {
+function enumerate(board: readonly Cell[], hand: readonly number[], v: Vision, crazy = false): Candidate[] {
   const out: Candidate[] = [];
   const seen = new Set<number>();
   for (let cardIdx = 0; cardIdx < hand.length; cardIdx++) {
@@ -163,7 +167,7 @@ function enumerate(board: readonly Cell[], hand: readonly number[], v: Vision): 
     for (let tileIdx = 0; tileIdx < TILE_COUNT; tileIdx++) {
       const next = board.slice();
       const value = addClock(next[tileIdx], card);
-      const win = seesWin(v, next, tileIdx, value);
+      const win = seesWin(v, next, tileIdx, value, crazy);
       next[tileIdx] = value;
       out.push({ move: { cardIdx, tileIdx }, board: next, win, kept });
     }
@@ -188,12 +192,12 @@ function best<T>(items: T[], score: (x: T) => number, rng: Rng): T {
  * 상대가 reply 를 둔 뒤, 상대의 남은 카드로 확정 승리가 가능한데
  * 내 남은 카드(myKept)로는 이기지도 막지도 못하면 → 상대의 외통수.
  */
-function isOpponentForced(reply: Candidate, myKept: readonly number[]): boolean {
+function isOpponentForced(reply: Candidate, myKept: readonly number[], crazy = false): boolean {
   const v = FULL_VISION;
-  if (!canWinWith(reply.board, reply.kept, v)) return false;
-  if (canWinWith(reply.board, myKept, v)) return false;
-  for (const block of enumerate(reply.board, myKept, v)) {
-    if (!canWinWith(block.board, reply.kept, v)) return false;
+  if (!canWinWith(reply.board, reply.kept, v, crazy)) return false;
+  if (canWinWith(reply.board, myKept, v, crazy)) return false;
+  for (const block of enumerate(reply.board, myKept, v, crazy)) {
+    if (!canWinWith(block.board, reply.kept, v, crazy)) return false;
   }
   return true;
 }
@@ -214,13 +218,14 @@ export function chooseMove(state: GameState, difficulty: Difficulty, rng: Rng): 
 export function decide(state: GameState, difficulty: Difficulty, rng: Rng): Decision {
   const profile = PROFILES[difficulty];
   const vision = rollVision(profile, rng);
+  const crazy = Boolean(state.crazy);
 
   const me = state.turn;
   const hand = state.players[me].hand;
   const oppHand = state.players[other(me)].hand;
   const oppMask = handMask(oppHand);
 
-  const cands = enumerate(state.board, hand, vision);
+  const cands = enumerate(state.board, hand, vision, crazy);
 
   // 1. 보이는 승리수가 있으면 둔다
   const wins = cands.filter((c) => c.win);
@@ -228,10 +233,10 @@ export function decide(state: GameState, difficulty: Difficulty, rng: Rng): Deci
 
   // 2. 보이는 위협은 막는다 (상대 손패로 즉시 이길 수 없는 수만 남김)
   const danger = new Map<Candidate, number>();
-  for (const c of cands) danger.set(c, popcount(winMask(c.board, vision, oppMask)));
+  for (const c of cands) danger.set(c, popcount(winMask(c.board, vision, oppMask, crazy)));
   const safe = cands.filter((c) => danger.get(c) === 0);
   if (!safe.length) return { move: best(cands, (c) => -danger.get(c)!, rng).move, reason: 'desperate' };
-  const threatened = winMask(state.board.slice(), vision, oppMask) !== 0;
+  const threatened = winMask(state.board.slice(), vision, oppMask, crazy) !== 0;
 
   // 3-a. 초고수 / ???: 상대의 모든 응수를 보고 (외통수 공격 / 상대 외통수 방어 / 최악의 경우 승률 + 포지션 평가)
   if (profile.deep) {
@@ -242,21 +247,22 @@ export function decide(state: GameState, difficulty: Difficulty, rng: Rng): Deci
         let worstChance = Infinity;
         let allowsForced = false;
         let worstOppThreat = 0;
-        for (const reply of enumerate(c.board, oppHand, vision)) {
-          const p = nextWinChance(reply.board, c.kept, vision);
+        for (const reply of enumerate(c.board, oppHand, vision, crazy)) {
+          const p = nextWinChance(reply.board, c.kept, vision, crazy);
           if (p < worstChance) worstChance = p;
-          if (!allowsForced && isOpponentForced(reply, c.kept)) allowsForced = true;
+          if (!allowsForced && isOpponentForced(reply, c.kept, crazy)) allowsForced = true;
           if (usePositional) {
-            const oppThreat = popcount(winMask(reply.board, vision)) / MAX_NUM;
+            const oppThreat = popcount(winMask(reply.board, vision, ALL_VALUES, crazy)) / MAX_NUM;
             if (oppThreat > worstOppThreat) worstOppThreat = oppThreat;
           }
           if (allowsForced && worstChance === 0 && !usePositional) break;
         }
-        const base = (allowsForced ? 0 : 10) + worstChance + 0.01 * nextWinChance(c.board, c.kept, vision);
+        const base =
+          (allowsForced ? 0 : 10) + worstChance + 0.01 * nextWinChance(c.board, c.kept, vision, crazy);
         if (!usePositional) return base;
         // ??? 전용 포지션 휴리스틱: 중앙/교차라인 장악 + 다중 승리각(텐파이) + 상대 위협 억제
-        const lineControl = LINES_BY_TILE[c.move.tileIdx].length / 10;
-        const myThreats = popcount(winMask(c.board, vision)) / MAX_NUM;
+        const lineControl = (crazy ? CRAZY_LINES_BY_TILE : LINES_BY_TILE)[c.move.tileIdx].length / 12;
+        const myThreats = popcount(winMask(c.board, vision, ALL_VALUES, crazy)) / MAX_NUM;
         return base + 0.06 * myThreats - 0.08 * worstOppThreat + 0.03 * lineControl;
       },
       rng,
@@ -266,7 +272,10 @@ export function decide(state: GameState, difficulty: Difficulty, rng: Rng): Deci
 
   // 3-b. 확률적으로 다음 턴 승리각 계산
   if (rng() < profile.plan)
-    return { move: best(safe, (c) => nextWinChance(c.board, c.kept, vision), rng).move, reason: threatened ? 'block' : 'plan' };
+    return {
+      move: best(safe, (c) => nextWinChance(c.board, c.kept, vision, crazy), rng).move,
+      reason: threatened ? 'block' : 'plan',
+    };
 
   // 3-c. 계산 안 함: 안전한 수 중 아무거나
   return { move: pick(safe, rng).move, reason: threatened ? 'block' : 'casual' };

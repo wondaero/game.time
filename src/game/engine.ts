@@ -56,6 +56,8 @@ export interface GameState {
   seq: number;
   /** 다음 카드에 부여할 고유 ID */
   nextCardId: number;
+  /** 크레이지 모드 (5×5 토러스 경계 순환 100라인) */
+  crazy?: boolean;
 }
 
 /* ---------- utils ---------- */
@@ -90,6 +92,30 @@ export const LINES_BY_TILE: readonly (readonly Line[])[] = Array.from({ length: 
   LINES.filter((l) => l.includes(t)),
 );
 
+/** 크레이지 모드: 5×5 토러스(상하·좌우·양대각선 경계 순환) 100개 라인 */
+export const CRAZY_LINES: readonly Line[] = (() => {
+  const dirs = [[0, 1], [1, 0], [1, 1], [1, -1]] as const;
+  const wrap = (v: number) => ((v % SIZE) + SIZE) % SIZE;
+  const lines: Line[] = [];
+  for (let r = 0; r < SIZE; r++)
+    for (let c = 0; c < SIZE; c++)
+      for (const [dr, dc] of dirs)
+        lines.push([
+          at(r, c),
+          at(wrap(r + dr), wrap(c + dc)),
+          at(wrap(r + 2 * dr), wrap(c + 2 * dc)),
+        ]);
+  return lines;
+})();
+
+export const CRAZY_LINES_BY_TILE: readonly (readonly Line[])[] = Array.from({ length: TILE_COUNT }, (_, t) =>
+  CRAZY_LINES.filter((l) => l.includes(t)),
+);
+
+export function linesByTile(crazy = false): readonly (readonly Line[])[] {
+  return crazy ? CRAZY_LINES_BY_TILE : LINES_BY_TILE;
+}
+
 /** 시계 방향(+1), 반시계 방향(-1), 같은 숫자(0) 간격 판정 (12↔1 순환 허용) */
 export function clockStep(a: number, b: number): -1 | 0 | 1 | null {
   if (a === b) return 0;
@@ -104,8 +130,8 @@ export function isWinningTriple(a: Cell, b: Cell, c: Cell): boolean {
   return d !== null && clockStep(b, c) === d;
 }
 
-export function winLinesAt(board: readonly Cell[], tileIdx: number): number[][] {
-  return LINES_BY_TILE[tileIdx]
+export function winLinesAt(board: readonly Cell[], tileIdx: number, crazy = false): number[][] {
+  return linesByTile(crazy)[tileIdx]
     .filter(([a, b, c]) => isWinningTriple(board[a], board[b], board[c]))
     .map((l) => [...l]);
 }
@@ -129,11 +155,11 @@ export function describeWinLine(board: readonly Cell[], line: readonly number[])
 }
 
 /** tileIdx 에 value 가 놓이면 승리하는지. board 를 잠깐 변경 후 원복한다. */
-export function wouldWin(board: Cell[], tileIdx: number, value: number): boolean {
+export function wouldWin(board: Cell[], tileIdx: number, value: number, crazy = false): boolean {
   const prev = board[tileIdx];
   board[tileIdx] = value;
   let win = false;
-  for (const [a, b, c] of LINES_BY_TILE[tileIdx]) {
+  for (const [a, b, c] of linesByTile(crazy)[tileIdx]) {
     if (isWinningTriple(board[a], board[b], board[c])) {
       win = true;
       break;
@@ -159,7 +185,7 @@ export function isStalled(board: readonly Cell[], moveCount: number): boolean {
 }
 
 /** 기존 숫자들과 ±1 이내가 아닌 숫자를 우선 선택해 이웃이 가장 많은 빈칸에 배치 (승리 불가 보장) */
-export function forcedPlacement(board: Cell[], rng: Rng): Placement | null {
+export function forcedPlacement(board: Cell[], rng: Rng, crazy = false): Placement | null {
   const empties = board.flatMap((v, i) => (v === null ? [i] : []));
   if (!empties.length) return null;
 
@@ -180,11 +206,11 @@ export function forcedPlacement(board: Cell[], rng: Rng): Placement | null {
   const tiles = empties.filter((t) => neighbors(t) === best);
 
   let options = tiles.flatMap((t) =>
-    candidateNums.filter((n) => !wouldWin(board, t, n)).map((n) => [t, n] as const),
+    candidateNums.filter((n) => !wouldWin(board, t, n, crazy)).map((n) => [t, n] as const),
   );
   if (!options.length && candidateNums !== allNums) {
     options = tiles.flatMap((t) =>
-      allNums.filter((n) => !wouldWin(board, t, n)).map((n) => [t, n] as const),
+      allNums.filter((n) => !wouldWin(board, t, n, crazy)).map((n) => [t, n] as const),
     );
   }
   if (!options.length) return null;
@@ -194,7 +220,7 @@ export function forcedPlacement(board: Cell[], rng: Rng): Placement | null {
 
 /* ---------- game ---------- */
 
-export function createGame(names: [string, string], rng: Rng, first?: PlayerId): GameState {
+export function createGame(names: [string, string], rng: Rng, first?: PlayerId, crazy = false): GameState {
   let nextCardId = 1;
   const hand = () => Array.from({ length: HAND_SIZE }, () => drawCard(rng));
   const ids = () => Array.from({ length: HAND_SIZE }, () => nextCardId++);
@@ -212,6 +238,7 @@ export function createGame(names: [string, string], rng: Rng, first?: PlayerId):
     placements: [],
     seq: 0,
     nextCardId,
+    crazy,
   };
 }
 
@@ -260,7 +287,8 @@ export function applyMove(state: GameState, move: Move, rng: Rng): GameState {
     draw: false,
   };
 
-  const winLines = winLinesAt(board, move.tileIdx);
+  const crazy = Boolean(state.crazy);
+  const winLines = winLinesAt(board, move.tileIdx, crazy);
   if (winLines.length) return { ...base, winner: me, winLines };
 
   if (moveCount >= MAX_MOVES) {
@@ -268,7 +296,7 @@ export function applyMove(state: GameState, move: Move, rng: Rng): GameState {
   }
 
   if (isStalled(board, moveCount)) {
-    const forced = forcedPlacement(board, rng);
+    const forced = forcedPlacement(board, rng, crazy);
     if (forced) {
       board[forced.tileIdx] = forced.value;
       placements.push(forced);
