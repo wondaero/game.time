@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { playCardSelect } from './audio/sound';
+import { BackgroundStage } from './components/BackgroundStage';
 import { GameScreen } from './components/GameScreen';
 import { HistoryModal } from './components/HistoryModal';
 import { Home } from './components/Home';
@@ -78,7 +79,8 @@ export function App() {
   );
 
   return (
-    <div className="app-shell" data-theme={skin.theme} style={skin.vars as CSSProperties}>
+    <div className="app-shell" data-theme={skin.theme} data-board={loadout.board} style={skin.vars as CSSProperties}>
+      <BackgroundStage boardId={loadout.board} />
       {replayRecord && replayFrames ? (
         <ReplayView
           frames={replayFrames}

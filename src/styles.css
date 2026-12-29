@@ -3775,6 +3775,108 @@ button:focus-visible {
   background: rgba(186, 98, 255, 0.1);
 }
 
+/* =========================================================
+ * 살아 움직이는 게임 배경 스테이지 (A안: 시계 미궁 / B안: 황혼의 시계탑)
+ * ========================================================= */
+.app-shell {
+  position: relative;
+  isolation: isolate;
+}
+.app-shell > *:not(.bg-stage) {
+  position: relative;
+  z-index: 1;
+}
+.bg-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.bg-stage-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.bg-spin-cw-slow {
+  animation: bg-spin-cw 48s linear infinite;
+}
+.bg-spin-ccw-slow {
+  animation: bg-spin-ccw 38s linear infinite;
+}
+.bg-spin-ccw-med {
+  animation: bg-spin-ccw 24s linear infinite;
+}
+.bg-spin-cw-ultra {
+  animation: bg-spin-cw 90s linear infinite;
+}
+.bg-cloud-drift {
+  animation: bg-cloud-drift 28s ease-in-out infinite alternate;
+}
+.bg-motes {
+  position: absolute;
+  inset: 0;
+}
+.bg-mote {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 232, 168, 0.92), rgba(232, 185, 86, 0));
+  opacity: 0;
+  animation: bg-mote-float 9s ease-in-out infinite;
+}
+.bg-mote.tower {
+  background: radial-gradient(circle, rgba(255, 245, 210, 0.95), rgba(255, 195, 130, 0));
+}
+/* B안(황혼의 시계탑): 조금 더 선명한 애니풍 카드/타일 아웃라인 */
+.app-shell[data-board='board.chronotower'] .tile.filled,
+.app-shell[data-board='board.chronotower'] .card {
+  border-width: 1.5px;
+  box-shadow:
+    0 4px 12px rgba(18, 8, 34, 0.42),
+    inset 0 1px 0 rgba(255, 235, 190, 0.28);
+}
+@keyframes bg-spin-cw {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes bg-spin-ccw {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+@keyframes bg-cloud-drift {
+  from {
+    transform: translateX(-18px);
+  }
+  to {
+    transform: translateX(22px);
+  }
+}
+@keyframes bg-mote-float {
+  0%,
+  100% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.7);
+  }
+  30% {
+    opacity: 0.72;
+  }
+  70% {
+    opacity: 0.45;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-28px) scale(1.1);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
