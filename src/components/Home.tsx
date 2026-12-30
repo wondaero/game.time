@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { playCardSelect } from '../audio/sound';
 import { DIFFICULTIES, type Difficulty } from '../game/ai';
 import { DAILY_HEARTS, RP_TO_PROMOTE, TIERS, formatRankTime } from '../game/economy';
+import type { AuthAccount } from '../lib/online';
 import type { UserPrefs } from '../storage/prefs';
 import type { UserProfile } from '../storage/profile';
 import type { PlayerStats } from '../storage/stats';
@@ -24,6 +25,7 @@ import { TierClockBadge } from './TierClockBadge';
 interface Props {
   stats: PlayerStats;
   profile: UserProfile;
+  account: AuthAccount | null;
   prefs: UserPrefs;
   ownedSkinsCount: number;
   totalSkinsCount: number;
@@ -31,6 +33,7 @@ interface Props {
   onPractice: (d: Difficulty, guide: boolean, crazy: boolean, erase: boolean) => void;
   onRanked: (crazy: boolean, erase: boolean) => void;
   onLocal: (crazy: boolean, erase: boolean) => void;
+  onOpenAuth: () => void;
   onOpenLeaderboard: () => void;
   onOpenRules: () => void;
   onOpenSkins: () => void;
@@ -50,6 +53,7 @@ const TIER_DOTS: Record<Difficulty, number> = {
 export function Home({
   stats,
   profile,
+  account,
   prefs,
   ownedSkinsCount,
   totalSkinsCount,
@@ -57,6 +61,7 @@ export function Home({
   onPractice,
   onRanked,
   onLocal,
+  onOpenAuth,
   onOpenLeaderboard,
   onOpenRules,
   onOpenSkins,
@@ -102,6 +107,18 @@ export function Home({
             <span className="pill-hearts" title="일일 랭크전 참가권 (매일 자정 3개 회복, 이월 불가)">
               <i>♥</i> {profile.hearts}/{DAILY_HEARTS}
             </span>
+            <button
+              type="button"
+              id="btn-open-auth"
+              className={cls('pill-account', account && 'signed-in')}
+              onClick={() => {
+                playCardSelect();
+                onOpenAuth();
+              }}
+              title={account ? `${account.nickname} · 계정 관리` : '로그인하면 실시간 1:1 대전 & 클라우드 저장'}
+            >
+              {account ? account.nickname : '로그인'}
+            </button>
           </div>
           <div className="tool-icons">
             <button
@@ -226,9 +243,11 @@ export function Home({
               <span className="menu-copy">
                 <strong>랭크전 (1~12시)</strong>
                 <small>
-                  {profile.hearts > 0
-                    ? `각 시간 5명 BOT 매칭 · 남은 참가권 ♥ ${profile.hearts}/${DAILY_HEARTS}`
-                    : '참가권 소진 · 스킨 상점 광고 보급으로 즉시 회복'}
+                  {profile.hearts <= 0
+                    ? '참가권 소진 · 스킨 상점 광고 보급으로 즉시 회복'
+                    : account
+                      ? `실시간 유저 1:1 우선 매칭 + BOT · ♥ ${profile.hearts}/${DAILY_HEARTS}`
+                      : `게스트 BOT 랭크 · 로그인 시 실시간 1:1 매칭 · ♥ ${profile.hearts}/${DAILY_HEARTS}`}
                 </small>
               </span>
             </button>

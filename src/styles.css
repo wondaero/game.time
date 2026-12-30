@@ -4215,6 +4215,187 @@ button:focus-visible {
   font-size: 0.7rem;
   color: var(--muted);
 }
+/* =========================================================
+ * 계정 로그인(AuthModal) · 실시간 1:1 매칭(MatchmakingModal)
+ * ========================================================= */
+.pill-account {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-raised);
+  color: var(--text);
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  max-width: 108px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pill-account.signed-in {
+  border-color: rgba(110, 224, 240, 0.5);
+  color: #a8f0fa;
+}
+.guide-nav-pill.online {
+  background: rgba(76, 196, 212, 0.18);
+  border-color: rgba(76, 196, 212, 0.6);
+  color: #8ef2ff;
+}
+.auth-sheet {
+  max-width: 420px;
+}
+.auth-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.auth-status-card {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--surface-raised);
+  border: 1px solid var(--line-strong);
+}
+.auth-status-card strong {
+  display: block;
+  font-size: 1rem;
+  margin-bottom: 2px;
+}
+.auth-status-card small {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+.auth-oauth-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.oauth-btn {
+  padding: 10px 12px;
+  border-radius: 11px;
+  border: 1px solid transparent;
+  font-weight: 700;
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+.oauth-btn.kakao {
+  background: #fee500;
+  color: #191919;
+}
+.oauth-btn.google {
+  background: #ffffff;
+  color: #1f1f1f;
+  border-color: rgba(0, 0, 0, 0.12);
+}
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+.auth-divider::before,
+.auth-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+.auth-tabs {
+  grid-template-columns: 1fr 1fr;
+}
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.auth-label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.auth-input {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line-strong);
+  background: var(--bg-1);
+  color: var(--text);
+  font-size: 0.9rem;
+}
+.auth-hint {
+  margin: 0;
+  font-size: 0.74rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+.auth-msg {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.auth-msg.err {
+  color: #ff8e9e;
+}
+.auth-msg.ok {
+  color: #7ee8a8;
+}
+.mm-card {
+  text-align: center;
+}
+.mm-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.mm-head h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+.mm-radar {
+  position: relative;
+  width: 88px;
+  height: 88px;
+  margin: 8px auto 14px;
+  display: grid;
+  place-items: center;
+}
+.mm-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(232, 185, 86, 0.55);
+  animation: mm-pulse 1.8s ease-out infinite;
+}
+.mm-ring.r2 {
+  animation-delay: 0.9s;
+}
+.mm-count {
+  font-size: 1.35rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--brass);
+}
+.mm-desc {
+  margin: 0 0 4px;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+.mm-sub {
+  margin: 0 0 14px;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+@keyframes mm-pulse {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.55);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.25);
+  }
+}
 @keyframes bg-spin-cw {
   from {
     transform: rotate(0deg);

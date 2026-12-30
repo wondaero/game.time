@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { playCardSelect } from '../audio/sound';
 import { DAILY_HEARTS, TIERS, formatRankTime, type TierGrade } from '../game/economy';
-import { buildLeaderboard } from '../game/rankBots';
+import { buildLeaderboard, type LeaderboardEntry } from '../game/rankBots';
+import { fetchUnifiedLeaderboard } from '../lib/online';
 import type { UserProfile } from '../storage/profile';
 import { cls } from '../util';
 import { IconX } from './Icons';
@@ -9,6 +10,7 @@ import { TierClockBadge } from './TierClockBadge';
 
 interface Props {
   profile: UserProfile;
+  userId: string | null;
   onStartRanked: () => void;
   onClose: () => void;
 }
@@ -23,8 +25,19 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: 'bronze', label: '동 1~3시' },
 ];
 
-export function LeaderboardModal({ profile, onStartRanked, onClose }: Props) {
+export function LeaderboardModal({ profile, userId, onStartRanked, onClose }: Props) {
   const [filter, setFilter] = useState<Filter>('all');
+  const [allEntries, setAllEntries] = useState<LeaderboardEntry[]>(() => buildLeaderboard(profile));
+
+  useEffect(() => {
+    let alive = true;
+    void fetchUnifiedLeaderboard(userId, profile).then((list) => {
+      if (alive) setAllEntries(list);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [userId, profile]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -34,7 +47,6 @@ export function LeaderboardModal({ profile, onStartRanked, onClose }: Props) {
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  const allEntries = useMemo(() => buildLeaderboard(profile), [profile]);
   const myEntry = useMemo(() => allEntries.find((e) => e.isMe) ?? null, [allEntries]);
 
   const filtered = useMemo(() => {
@@ -49,7 +61,7 @@ export function LeaderboardModal({ profile, onStartRanked, onClose }: Props) {
       <div className="modal-sheet lb-sheet" onClick={(e) => e.stopPropagation()}>
         <header className="modal-head">
           <div>
-            <p className="modal-kicker">SEASON 1 · 1~12시 랭킹 (각 시간 5명 AI 봇 배치)</p>
+            <p className="modal-kicker">SEASON 1 · 실시간 유저 + 60명 BOT 통합 랭킹</p>
             <h2 id="lb-title">시계 랭킹</h2>
           </div>
           <button type="button" className="icon-btn" onClick={onClose} aria-label="랭킹 닫기">

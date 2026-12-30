@@ -14,6 +14,7 @@ import type { Loadout } from '../skins/types';
 import { saveMatchRecord } from '../storage/history';
 import type { UserPrefs } from '../storage/prefs';
 import { TIERS, formatRankTime } from '../game/economy';
+import { claimAiWinGoldOnline, recordBotRankedOnline } from '../lib/online';
 import { applyRankedMatchOutcome, grantAiWinGold, type RankedMatchOutcome } from '../storage/profile';
 import { recordLocalMatch, recordPracticeMatch } from '../storage/stats';
 import { cls } from '../util';
@@ -66,12 +67,31 @@ export function GameScreen({
       if (mode.kind === 'ranked') {
         if (!finalState.draw) {
           const won = finalState.winner === 0;
-          const res = applyRankedMatchOutcome(mode.opponent.tierIdx, won, finalState.winLines.length);
-          setRankedOutcome(res);
-          if (res.goldEarned > 0) {
-            setEarnedGold({ amount: res.goldEarned, capped: false });
+          const lines = Math.max(1, finalState.winLines.length);
+          const localRes = applyRankedMatchOutcome(mode.opponent.tierIdx, won, lines);
+          setRankedOutcome(localRes);
+          if (localRes.goldEarned > 0) {
+            setEarnedGold({ amount: localRes.goldEarned, capped: false });
             window.setTimeout(() => playUnlock(), 900);
           }
+          void recordBotRankedOnline(mode.opponent.tierIdx, won, lines).then((srv) => {
+            if (srv) {
+              setRankedOutcome({
+                profile: srv.profile,
+                rank: {
+                  tierIdx: srv.result.tierIdx,
+                  rp: srv.result.rp,
+                  delta: srv.result.delta,
+                  promoted: srv.result.promoted,
+                  demoted: false,
+                },
+                goldEarned: srv.result.goldEarned,
+                heartUsed: srv.result.heartUsed,
+                wasUnranked: false,
+              });
+              onStatsUpdated();
+            }
+          });
         }
       } else if (mode.kind === 'practice') {
         if (!mode.guide) {
@@ -81,6 +101,12 @@ export function GameScreen({
             const { earned, capped } = grantAiWinGold(mode.difficulty);
             setEarnedGold({ amount: earned, capped });
             if (earned > 0) window.setTimeout(() => playUnlock(), 900);
+            void claimAiWinGoldOnline(mode.difficulty).then((srv) => {
+              if (srv) {
+                setEarnedGold({ amount: srv.earned, capped: srv.capped });
+                onStatsUpdated();
+              }
+            });
           }
         }
       } else {
